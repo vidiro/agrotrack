@@ -9,7 +9,7 @@ import {
   Sun, Moon, LogOut, Menu, X, MoreHorizontal, RefreshCw, Eye,
   EyeOff, FileSpreadsheet, Sprout, FolderOpen, CalendarClock, BookOpen, Clock, Briefcase,
   Contrast, CloudOff, Camera, Paperclip, ListChecks, DatabaseBackup, AlertTriangle, ChevronRight,
-  CheckCircle2, ChevronLeft, StickyNote, Circle, Trash2, PlusCircle, Plus,
+  CheckCircle2, ChevronLeft, StickyNote, Circle, Trash2, PlusCircle, Plus, Pencil,
 } from 'lucide-react'
 
 const ICONS = {
@@ -18,7 +18,7 @@ const ICONS = {
   Sun, Moon, LogOut, Menu, X, MoreHorizontal, RefreshCw, Eye,
   EyeOff, FileSpreadsheet, Sprout, FolderOpen, CalendarClock, BookOpen, Clock, Briefcase,
   Contrast, CloudOff, Camera, Paperclip, ListChecks, DatabaseBackup, AlertTriangle, ChevronRight,
-  CheckCircle2, ChevronLeft, StickyNote, Circle, Trash2, PlusCircle, Plus,
+  CheckCircle2, ChevronLeft, StickyNote, Circle, Trash2, PlusCircle, Plus, Pencil,
 }
 
 export function getIcon(name, props = {}) {

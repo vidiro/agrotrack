@@ -1,6 +1,7 @@
 // Lista de cosas pendientes para la pantalla de Inicio
 import { esFactura } from './facturas'
 import { laborFincaIds } from './labores'
+import { esFertilizante } from './fertilizacion'
 
 const DIA = 24 * 60 * 60 * 1000
 
@@ -131,6 +132,30 @@ export function calcPendientes({
   const sinCobrar = cosechas.filter(c => !cobradas.has(String(c.id_cosecha)) && (diasHasta(c.fecha, hoy) ?? 0) < -60)
   if (sinCobrar.length) {
     lista.push({ id: 'cosechas-sin-cobro', nivel: 'info', icono: 'Banknote', texto: `${plural(sinCobrar.length, 'cosecha', 'cosechas')} sin cobro registrado`, detalle: 'Entregadas hace más de 2 meses', page: 'ingresos' })
+  }
+
+  // 8. Plazos del cuaderno: tratamiento anotado en 1 mes (RD 1311/2012, art. 16), abonado nitrogenado en 15 días
+  const conProducto = new Set(aplicaciones.filter(a => a.id_labor && !esFertilizante(a)).map(a => String(a.id_labor)))
+  const conAbono = new Set(aplicaciones.filter(a => a.id_labor && esFertilizante(a)).map(a => String(a.id_labor)))
+  for (const l of labores) {
+    const tipo = String(l.tipo_trabajo || '')
+    const dias = -(diasHasta(l.fecha, hoy) ?? 0)
+    if (dias < 0 || dias > 90) continue
+    const fincasTxt = [...new Set(laborFincaIds(l))].map(nombreFinca).join(', ')
+    if (/tratamiento/i.test(tipo) && !conProducto.has(String(l.id_labor))) {
+      const quedan = 30 - dias
+      lista.push({ id: `cuaderno-trat-${l.id_labor}`, nivel: quedan <= 7 ? 'urgente' : 'aviso', icono: 'SprayCan', texto: `Tratamiento del ${fechaCorta(l.fecha)} sin productos anotados`, detalle: quedan >= 0 ? `${fincasTxt} · quedan ${plural(quedan, 'día', 'días')} para anotarlo en el cuaderno` : `${fincasTxt} · ha pasado el plazo de un mes`, page: 'aplicaciones' })
+    }
+    if (/abonado/i.test(tipo) && !conAbono.has(String(l.id_labor))) {
+      const quedan = 15 - dias
+      lista.push({ id: `cuaderno-abono-${l.id_labor}`, nivel: quedan <= 5 ? 'urgente' : 'aviso', icono: 'Sprout', texto: `Abonado del ${fechaCorta(l.fecha)} sin anotar el abono`, detalle: quedan >= 0 ? `${fincasTxt} · quedan ${plural(quedan, 'día', 'días')} (plazo de 15 días)` : `${fincasTxt} · ha pasado el plazo de 15 días`, page: 'aplicaciones' })
+    }
+  }
+
+  // 9. Eficacia sin valorar (se anota unos días después del tratamiento)
+  const sinEficacia = aplicaciones.filter(a => !esFertilizante(a) && 'eficacia' in a && !a.eficacia && String(a.fecha_aplicacion || '').startsWith(anio) && (diasHasta(a.fecha_aplicacion, hoy) ?? 0) <= -7)
+  if (sinEficacia.length) {
+    lista.push({ id: 'cuaderno-eficacia', nivel: 'info', icono: 'SprayCan', texto: `${plural(sinEficacia.length, 'tratamiento', 'tratamientos')} sin valorar la eficacia`, detalle: 'Buena, regular o mala: se pide en el cuaderno', page: 'cuaderno' })
   }
 
   const orden = { urgente: 0, aviso: 1, info: 2 }

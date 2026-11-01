@@ -5,6 +5,7 @@ import { fetchAll } from '../utils/fetchAll'
 import { format } from 'date-fns'
 import { laborFincaIds } from '../utils/labores'
 import { esFertilizante, aportes, leerNPK, textoNPK, TIPOS_FERTILIZANTE, METODOS_APLICACION, UNIDADES_DOSIS } from '../utils/fertilizacion'
+import { EFICACIAS, TIPOS_ABONADO, CODIGOS_ORGANICOS } from '../utils/cuadernoOficial'
 
 // Tratamientos fitosanitarios y abonados (los dos van al cuaderno de explotación)
 const CAMPOS_CUADERNO = ['fecha_aplicacion', 'num_registro', 'cultivo', 'superficie_ha', 'aplicador', 'carnet_aplicador', 'id_equipo']
@@ -14,7 +15,9 @@ const formVacio = (tipo = 'fitosanitario') => ({
   tipo,
   id_labor: '', producto: '', materia_activa: '', dosis: '', volumen_caldo: '', carencia_dias: '', justificacion: '', observaciones: '',
   fecha_aplicacion: '', num_registro: '', cultivo: '', superficie_ha: '', aplicador: '', carnet_aplicador: '', id_equipo: '',
-  tipo_fertilizante: 'Mineral', riqueza_n: '', riqueza_p: '', riqueza_k: '', unidad_dosis: 'kg/ha', cantidad_total: '', metodo_aplicacion: '',
+  tipo_fertilizante: 'Mineral', riqueza_n: '', riqueza_p: '', riqueza_k: '', unidad_dosis: tipo === 'fertilizante' ? 'kg/ha' : 'l/ha', cantidad_total: '', metodo_aplicacion: '',
+  // Cuaderno oficial (migración v2.1)
+  eficacia: '', fecha_fin: '', num_albaran: '', tipo_abonado: '', codigo_organico: '', produccion_estimada: '',
 })
 
 const numONull = (v) => (v === '' || v == null ? null : parseFloat(String(v).replace(',', '.')))
@@ -31,6 +34,10 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
   const [searchTerm, setSearchTerm] = useState('')
   const [vista, setVista] = useState('fitosanitario') // fitosanitario | fertilizante
   const [form, setForm] = useState(formVacio())
+  // Otros productos de la misma mezcla (solo al crear un tratamiento nuevo)
+  const [extras, setExtras] = useState([])
+  const extraVacio = () => ({ producto: '', materia_activa: '', num_registro: '', dosis: '', unidad_dosis: 'l/ha', carencia_dias: '' })
+  const cambiarExtra = (i, c) => setExtras(prev => prev.map((x, k) => (k === i ? { ...x, ...c } : x)))
 
   const abono = form.tipo === 'fertilizante'
 
@@ -68,7 +75,8 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
     const { name, value } = e.target
     if (name === 'aplicador') {
       const previo = aplicadores.find(a => a.aplicador.toLowerCase() === value.trim().toLowerCase())
-      setForm({ ...form, aplicador: value, carnet_aplicador: form.carnet_aplicador || previo?.carnet_aplicador || '' })
+      const op = personal.find(p => String(p.nombre).toLowerCase() === value.trim().toLowerCase())
+      setForm({ ...form, aplicador: value, carnet_aplicador: form.carnet_aplicador || op?.ropo || previo?.carnet_aplicador || '' })
       return
     }
     if (name === 'id_labor') {
@@ -128,6 +136,12 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
       datos.cantidad_total = numONull(form.cantidad_total) ?? (aportes(form).kgTotales || null)
       datos.metodo_aplicacion = form.metodo_aplicacion || null
     }
+    // Campos del cuaderno oficial (migración v2.1): solo se envían si tienen valor o ya lo tenían
+    const V21 = abono ? ['fecha_fin', 'num_albaran', 'tipo_abonado', 'codigo_organico', 'produccion_estimada'] : ['eficacia', 'fecha_fin']
+    for (const c of V21) {
+      if (String(form[c] ?? '').trim() || original?.[c]) datos[c] = c === 'produccion_estimada' ? numONull(form[c]) : (String(form[c] ?? '').trim() || null)
+    }
+    if (!abono && form.dosis !== '') datos.unidad_dosis = form.unidad_dosis || 'l/ha'
 
     try {
       if (editingId) {
@@ -135,7 +149,17 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
         if (err) throw new Error(err.message)
         setSuccess(abono ? 'Abonado actualizado' : 'Tratamiento actualizado')
       } else {
-        const { error: err } = await supabase.from('aplicaciones').insert([datos])
+        // Mezcla: una fila por producto, con la misma labor, fecha, parcela y aplicador
+        const otros = abono ? [] : extras.filter(x => x.producto.trim()).map(x => ({
+          ...datos,
+          producto: x.producto.trim(),
+          materia_activa: x.materia_activa.trim() || null,
+          dosis: numONull(x.dosis),
+          unidad_dosis: x.unidad_dosis || 'l/ha',
+          carencia_dias: x.carencia_dias !== '' ? parseInt(x.carencia_dias, 10) : null,
+          ...('num_registro' in datos || x.num_registro.trim() ? { num_registro: x.num_registro.trim() || null } : {}),
+        }))
+        const { error: err } = await supabase.from('aplicaciones').insert([datos, ...otros])
         if (err) throw new Error(err.message)
         setSuccess(abono ? 'Abonado registrado' : 'Tratamiento registrado')
       }
@@ -143,12 +167,15 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
       await loadData()
       onDataChange?.()
       setForm(formVacio(vista))
+      setExtras([])
       setEditingId(null)
       setShowForm(false)
       setTimeout(() => setSuccess(''), 3000)
     } catch (err) {
       const m = err.message || ''
-      setError(new RegExp(CAMPOS_ABONO.join('|') + '|\\btipo\\b').test(m)
+      setError(/eficacia|fecha_fin|num_albaran|tipo_abonado|codigo_organico|produccion_estimada/.test(m)
+        ? 'Para guardar estos datos del cuaderno hay que aplicar una vez docs/SQL_migracion_v2.1_cuaderno.sql en Supabase.'
+        : new RegExp(CAMPOS_ABONO.join('|') + '|\\btipo\\b').test(m)
         ? 'Para guardar abonados hay que aplicar una vez la migración docs/SQL_migracion_v2.0_abonados.sql en Supabase.'
         : /fecha_aplicacion|num_registro|aplicador|superficie_ha|id_equipo|cultivo/.test(m)
           ? 'Para guardar los datos del cuaderno de campo hay que aplicar la migración docs/SQL_migracion_v1.8_papeleo.sql en Supabase.'
@@ -168,7 +195,8 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
       fecha_aplicacion: v(app.fecha_aplicacion), num_registro: v(app.num_registro), cultivo: v(app.cultivo), superficie_ha: v(app.superficie_ha),
       aplicador: v(app.aplicador), carnet_aplicador: v(app.carnet_aplicador), id_equipo: v(app.id_equipo),
       tipo_fertilizante: app.tipo_fertilizante || 'Mineral', riqueza_n: v(app.riqueza_n), riqueza_p: v(app.riqueza_p), riqueza_k: v(app.riqueza_k),
-      unidad_dosis: app.unidad_dosis || 'kg/ha', cantidad_total: v(app.cantidad_total), metodo_aplicacion: v(app.metodo_aplicacion),
+      unidad_dosis: app.unidad_dosis || (esFertilizante(app) ? 'kg/ha' : 'l/ha'), cantidad_total: v(app.cantidad_total), metodo_aplicacion: v(app.metodo_aplicacion),
+      eficacia: v(app.eficacia), fecha_fin: v(app.fecha_fin), num_albaran: v(app.num_albaran), tipo_abonado: v(app.tipo_abonado), codigo_organico: v(app.codigo_organico), produccion_estimada: v(app.produccion_estimada),
     })
     setEditingId(app.id_aplicacion)
     setShowForm(true)
@@ -213,6 +241,9 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
            (a.justificacion || '').toLowerCase().includes(term)
   })
   const numAbonos = aplicaciones.filter(esFertilizante).length
+  // Productos aplicados juntos (misma labor) = mezcla
+  const porLabor = new Map()
+  for (const a of aplicaciones) if (!esFertilizante(a) && a.id_labor) porLabor.set(String(a.id_labor), (porLabor.get(String(a.id_labor)) || 0) + 1)
 
   if (loading) {
     return (
@@ -262,7 +293,7 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
         </div>
         <button
           className="btn btn-primary"
-          onClick={() => { setShowForm(!showForm); setEditingId(null); setForm(formVacio(vista)) }}
+          onClick={() => { setShowForm(!showForm); setEditingId(null); setForm(formVacio(vista)); setExtras([]) }}
         >
           {showForm ? ' Cancelar' : vista === 'fertilizante' ? '+ Nuevo abonado' : '+ Nuevo tratamiento'}
         </button>
@@ -345,6 +376,32 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
                     </select>
                   </div>
                 </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="ap-tipoab">Tipo de abonado</label>
+                    <select id="ap-tipoab" name="tipo_abonado" className="form-select" value={form.tipo_abonado} onChange={handleChange}>
+                      <option value="">—</option>
+                      {TIPOS_ABONADO.map(t => <option key={t.valor} value={t.valor}>{t.texto}</option>)}
+                    </select>
+                  </div>
+                  {String(form.tipo_fertilizante).startsWith('Orgánico') && (
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="ap-org">Origen del orgánico</label>
+                      <select id="ap-org" name="codigo_organico" className="form-select" value={form.codigo_organico} onChange={handleChange}>
+                        <option value="">—</option>
+                        {CODIGOS_ORGANICOS.map(t => <option key={t.valor} value={t.valor}>{t.valor} · {t.texto}</option>)}
+                      </select>
+                    </div>
+                  )}
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="ap-albaran">Nº de albarán</label>
+                    <input id="ap-albaran" name="num_albaran" className="form-input" value={form.num_albaran} onChange={handleChange} />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="ap-prod">Producción esperada (kg/ha)</label>
+                    <input id="ap-prod" name="produccion_estimada" inputMode="decimal" className="form-input" value={form.produccion_estimada} onChange={handleChange} placeholder="Opcional" />
+                  </div>
+                </div>
                 {(ap.n > 0 || ap.p > 0 || ap.k > 0) && (
                   <p className="text-muted" style={{ margin: '-4px 0 14px', fontSize: 14 }}>
                     Aporta <strong>{ap.n} kg N</strong>, <strong>{ap.p} kg P₂O₅</strong> y <strong>{ap.k} kg K₂O</strong> por hectárea
@@ -356,7 +413,13 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
               <div className="form-row">
                 <div className="form-group">
                   <label className="form-label" htmlFor="ap-dosis">Dosis</label>
-                  <input id="ap-dosis" type="number" name="dosis" className="form-input" value={form.dosis} onChange={handleChange} step="0.0001" min="0" placeholder="L/ha o kg/ha" />
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <input id="ap-dosis" type="number" name="dosis" className="form-input" value={form.dosis} onChange={handleChange} step="0.0001" min="0" placeholder="Por hectárea" />
+                    <select name="unidad_dosis" className="form-select" style={{ width: 100 }} value={form.unidad_dosis} onChange={handleChange} aria-label="Unidad de la dosis">
+                      <option value="l/ha">l/ha</option>
+                      <option value="kg/ha">kg/ha</option>
+                    </select>
+                  </div>
                 </div>
                 <div className="form-group">
                   <label className="form-label" htmlFor="ap-caldo">Volumen caldo (L/ha)</label>
@@ -369,12 +432,44 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
               </div>
             )}
 
+            {!abono && !editingId && (
+              <div style={{ marginBottom: 16 }}>
+                {extras.map((x, i) => (
+                  <div key={i} style={{ border: '1px dashed var(--color-border)', borderRadius: 12, padding: 12, marginBottom: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                      <strong style={{ fontSize: 14 }}>Producto {i + 2} de la mezcla</strong>
+                      <button type="button" className="btn btn-small" onClick={() => setExtras(prev => prev.filter((_, k) => k !== i))} aria-label={`Quitar producto ${i + 2}`}><Trash2 size={14} aria-hidden="true" /> Quitar</button>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group"><label className="form-label" htmlFor={`ex-p-${i}`}>Producto</label><input id={`ex-p-${i}`} className="form-input" list="ap-productos" value={x.producto} onChange={e => {
+                        const previo = aplicaciones.find(a => !esFertilizante(a) && (a.producto || '').toLowerCase() === e.target.value.trim().toLowerCase())
+                        cambiarExtra(i, previo ? { producto: e.target.value, materia_activa: previo.materia_activa || x.materia_activa, num_registro: previo.num_registro || x.num_registro, dosis: x.dosis || (previo.dosis ?? ''), carencia_dias: x.carencia_dias || (previo.carencia_dias ?? '') } : { producto: e.target.value })
+                      }} /></div>
+                      <div className="form-group"><label className="form-label" htmlFor={`ex-m-${i}`}>Materia activa</label><input id={`ex-m-${i}`} className="form-input" value={x.materia_activa} onChange={e => cambiarExtra(i, { materia_activa: e.target.value })} /></div>
+                      <div className="form-group"><label className="form-label" htmlFor={`ex-r-${i}`}>Nº registro</label><input id={`ex-r-${i}`} className="form-input" value={x.num_registro} onChange={e => cambiarExtra(i, { num_registro: e.target.value })} /></div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group" style={{ marginBottom: 0 }}><label className="form-label" htmlFor={`ex-d-${i}`}>Dosis</label><div style={{ display: 'flex', gap: 8 }}><input id={`ex-d-${i}`} className="form-input" inputMode="decimal" value={x.dosis} onChange={e => cambiarExtra(i, { dosis: e.target.value })} placeholder="Por hectárea" /><select className="form-select" style={{ width: 100 }} value={x.unidad_dosis} onChange={e => cambiarExtra(i, { unidad_dosis: e.target.value })} aria-label={`Unidad del producto ${i + 2}`}><option value="l/ha">l/ha</option><option value="kg/ha">kg/ha</option></select></div></div>
+                      <div className="form-group" style={{ marginBottom: 0 }}><label className="form-label" htmlFor={`ex-c-${i}`}>Carencia (días)</label><input id={`ex-c-${i}`} className="form-input" inputMode="numeric" value={x.carencia_dias} onChange={e => cambiarExtra(i, { carencia_dias: e.target.value })} /></div>
+                    </div>
+                  </div>
+                ))}
+                <datalist id="ap-productos">{[...new Set(aplicaciones.filter(a => !esFertilizante(a) && a.producto).map(a => a.producto))].map(n => <option key={n} value={n} />)}</datalist>
+                <button type="button" className="btn btn-small" onClick={() => setExtras(prev => [...prev, extraVacio()])}>+ Añadir otro producto a la mezcla</button>
+                <span className="text-muted" style={{ fontSize: 13, marginLeft: 10 }}>El caldo, la fecha, la parcela y el aplicador son los mismos para todos.</span>
+              </div>
+            )}
+
             <fieldset style={{ border: '1px solid var(--color-border)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
               <legend style={{ fontSize: 13, fontWeight: 600, padding: '0 6px' }}>Para el cuaderno de campo</legend>
               <div className="form-row">
                 <div className="form-group">
                   <label className="form-label" htmlFor="ap-fecha">{abono ? 'Fecha del abonado' : 'Fecha de aplicación'}</label>
                   <input id="ap-fecha" type="date" name="fecha_aplicacion" className="form-input" value={form.fecha_aplicacion} onChange={handleChange} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="ap-fechafin">Hasta (si duró varios días)</label>
+                  <input id="ap-fechafin" type="date" name="fecha_fin" className="form-input" value={form.fecha_fin} onChange={handleChange} min={form.fecha_aplicacion || undefined} />
                 </div>
                 {!abono && (
                   <div className="form-group">
@@ -418,9 +513,18 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
               </div>
             </fieldset>
             <div className="form-group">
-              <label className="form-label" htmlFor="ap-just">{abono ? 'Motivo (opcional)' : 'Justificación (plaga o enfermedad)'}</label>
+              <label className="form-label" htmlFor="ap-just">{abono ? 'Motivo (opcional)' : 'Problema fitosanitario (plaga o enfermedad) *'}</label>
               <textarea id="ap-just" name="justificacion" className="form-textarea" value={form.justificacion} onChange={handleChange} placeholder={abono ? 'Abonado de fondo, de cobertera…' : 'Motivo de la aplicación...'} />
             </div>
+            {!abono && (
+              <div className="form-group">
+                <label className="form-label" htmlFor="ap-eficacia">Eficacia (la valoras unos días después)</label>
+                <select id="ap-eficacia" name="eficacia" className="form-select" value={form.eficacia} onChange={handleChange}>
+                  <option value="">Sin valorar todavía</option>
+                  {EFICACIAS.map(x => <option key={x} value={x}>{x}</option>)}
+                </select>
+              </div>
+            )}
             <div className="form-group">
               <label className="form-label" htmlFor="ap-obs">Observaciones</label>
               <textarea id="ap-obs" name="observaciones" className="form-textarea" value={form.observaciones} onChange={handleChange} />
@@ -467,7 +571,7 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
                   <tbody>
                     {filteredAplicaciones.map(a => (
                       <tr key={a.id_aplicacion}>
-                        <td><strong>{a.producto || '-'}</strong></td>
+                        <td><strong>{a.producto || '-'}</strong>{a.id_labor && (porLabor.get(String(a.id_labor)) || 0) > 1 && <span className="badge badge-blue" style={{ marginLeft: 6 }} title="Aplicado en el mismo caldo que otros productos">Mezcla</span>}</td>
                         <td>{a.materia_activa || '-'}</td>
                         <td>{a.dosis ? `${a.dosis}` : '-'}</td>
                         <td>{a.carencia_dias ? <span className="badge badge-red">{a.carencia_dias} días</span> : '-'}</td>

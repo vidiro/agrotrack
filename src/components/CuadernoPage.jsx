@@ -1,298 +1,269 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download, FileDown } from 'lucide-react'
+import { supabase } from '../data/supabaseClient'
 import { fetchAll } from '../utils/fetchAll'
-import { laborFincaIds } from '../utils/labores'
 import { fechaES } from '../utils/formato'
 import { downloadCSV } from '../utils/csvExport'
-import { useExplotacion, lineaTitular } from '../utils/explotacion'
+import { useExplotacion } from '../utils/explotacion'
+import { construirCuaderno, EFICACIAS } from '../utils/cuadernoOficial'
+import { descargarCuadernoPDF } from '../utils/pdfCuaderno'
+import { esFertilizante } from '../utils/fertilizacion'
 import { Avisos, Cargando, Vacio, Cabecera } from './ui'
-import { esFertilizante, aportes, textoNPK } from '../utils/fertilizacion'
+import DatosCuaderno from './DatosCuaderno'
 
-// Cuaderno de explotación: tratamientos fitosanitarios y fertilización, a partir de Tratamientos + Labores
-function CuadernoPage({ fincas = [], maquinaria = [], onNavigate }) {
+// Cuaderno de explotación con la estructura del modelo oficial (RD 1311/2012 art. 16 y anexo III; RD 1051/2022).
+// Se rellena solo con lo apuntado en Tratamientos, Labores y Cosechas; aquí se revisa lo que falta.
+const TABS = [
+  { id: 'revision', texto: 'Revisión' },
+  { id: 'fito', texto: 'Fitosanitarios' },
+  { id: 'fert', texto: 'Fertilización' },
+  { id: 'cosecha', texto: 'Cosecha' },
+  { id: 'datos', texto: 'Datos fijos' },
+]
+const SECCION = { '1.1': 'Explotación', '1.2': 'Personas', '1.3': 'Equipos', '1.4': 'Asesor', '2.1': 'Parcelas', '3.1': 'Tratamientos', '5': 'Cosecha', '6': 'Fertilización' }
+
+function CuadernoPage({ fincas = [], personal = [], maquinaria = [], destinos = [], onNavigate, onDataChange }) {
   const [aplicaciones, setAplicaciones] = useState([])
   const [labores, setLabores] = useState([])
+  const [cosechas, setCosechas] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [anio, setAnio] = useState(String(new Date().getFullYear()))
-  const [finca, setFinca] = useState('')
-  const [vista, setVista] = useState('fito') // fito | fert
-  const { explotacion } = useExplotacion()
+  const [tab, setTab] = useState('revision')
+  const [generando, setGenerando] = useState(false)
+  const { explotacion, guardar } = useExplotacion()
 
-  useEffect(() => {
-    (async () => {
-      const [a, l] = await Promise.all([fetchAll('aplicaciones'), fetchAll('labores')])
-      if (a.error || l.error) setError((a.error || l.error).message)
-      setAplicaciones(a.data || [])
-      setLabores(l.data || [])
-      setLoading(false)
-    })()
-  }, [])
+  const cargar = async () => {
+    const [a, l, c] = await Promise.all([fetchAll('aplicaciones'), fetchAll('labores'), fetchAll('cosechas')])
+    const err = a.error || l.error || c.error
+    if (err) setError(err.message)
+    setAplicaciones(a.data || [])
+    setLabores(l.data || [])
+    setCosechas(c.data || [])
+    setLoading(false)
+  }
+  useEffect(() => { cargar() }, [])
 
-  const filasTodas = useMemo(() => {
-    const porId = new Map(labores.map(l => [String(l.id_labor), l]))
-    return aplicaciones.map(a => {
-      const l = porId.get(String(a.id_labor))
-      const ids = l ? [...new Set(laborFincaIds(l))] : []
-      const fs = ids.map(id => fincas.find(f => String(f.id_finca) === id)).filter(Boolean)
-      const equipo = maquinaria.find(m => String(m.id_equipo) === String(a.id_equipo))
-      return {
-        id: a.id_aplicacion,
-        fecha: a.fecha_aplicacion || l?.fecha || '',
-        ids,
-        parcelas: fs.map(f => `${f.nombre}${f.poligono ? ` (pol. ${f.poligono}${f.parcela ? `, parc. ${f.parcela}` : ''})` : ''}`).join('; ') || '—',
-        municipio: [...new Set(fs.map(f => f.termino_municipal).filter(Boolean))].join(', '),
-        cultivo: a.cultivo || [...new Set(fs.map(f => f.cultivo).filter(Boolean))].join(', ') || '—',
-        superficie: a.superficie_ha ?? (fs.reduce((s, f) => s + (parseFloat(f.superficie_total_ha) || 0), 0) || ''),
-        superficieEstimada: a.superficie_ha == null,
-        plaga: a.justificacion || '—',
-        producto: a.producto || '—',
-        materia: a.materia_activa || '',
-        registro: a.num_registro || '',
-        dosis: a.dosis != null ? String(a.dosis) : '',
-        caldo: a.volumen_caldo != null ? String(a.volumen_caldo) : '',
-        carencia: a.carencia_dias != null ? `${a.carencia_dias} d` : '',
-        aplicador: a.aplicador || '',
-        carnet: a.carnet_aplicador || '',
-        equipo: equipo ? `${equipo.tipo}${equipo.marca_modelo ? ' ' + equipo.marca_modelo : ''}` : '',
-        observaciones: a.observaciones || '',
-        esAbono: esFertilizante(a),
-        tipoFert: a.tipo_fertilizante || '',
-        npk: textoNPK(a),
-        dosisTxt: a.dosis != null ? `${a.dosis} ${a.unidad_dosis || 'kg/ha'}` : '',
-        aporte: aportes(a, a.superficie_ha ?? (fs.reduce((s, f) => s + (parseFloat(f.superficie_total_ha) || 0), 0) || 0)),
-        metodo: a.metodo_aplicacion || '',
-      }
-    })
-      .filter(f => !anio || String(f.fecha).startsWith(anio))
-      .filter(f => !finca || f.ids.includes(finca))
-      .sort((x, y) => String(x.fecha).localeCompare(String(y.fecha)))
-  }, [aplicaciones, labores, fincas, maquinaria, anio, finca])
-  const filas = filasTodas.filter(f => !f.esAbono)
-  const abonados = filasTodas.filter(f => f.esAbono)
+  const cuaderno = useMemo(
+    () => construirCuaderno({ explotacion, fincas, personal, maquinaria, aplicaciones, labores, cosechas, destinos, anio }),
+    [explotacion, fincas, personal, maquinaria, aplicaciones, labores, cosechas, destinos, anio],
+  )
+  const obligatorios = cuaderno.faltan.filter(f => f.nivel === 'obligatorio')
+  const recomendados = cuaderno.faltan.filter(f => f.nivel !== 'obligatorio')
 
-  // Aportes del año por finca (kg/ha y total)
-  const porFinca = useMemo(() => {
-    const m = new Map()
-    for (const f of abonados) {
-      for (const id of f.ids) {
-        const fi = fincas.find(x => String(x.id_finca) === id)
-        if (!fi) continue
-        const r = m.get(id) || { nombre: fi.nombre, ha: parseFloat(fi.superficie_total_ha) || 0, n: 0, p: 0, k: 0 }
-        r.n += f.aporte.n; r.p += f.aporte.p; r.k += f.aporte.k
-        m.set(id, r)
-      }
-    }
-    return [...m.values()].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'))
-  }, [abonados, fincas])
+  const anios = [...new Set([String(new Date().getFullYear()), ...aplicaciones.map(a => String(a.fecha_aplicacion || labores.find(l => String(l.id_labor) === String(a.id_labor))?.fecha || '').substring(0, 4)), ...cosechas.map(c => String(c.fecha || '').substring(0, 4))].filter(Boolean))].sort().reverse()
 
-  const anios = [...new Set([String(new Date().getFullYear()), ...aplicaciones.map(a => String(a.fecha_aplicacion || labores.find(l => String(l.id_labor) === String(a.id_labor))?.fecha || '').substring(0, 4)).filter(Boolean)])].sort().reverse()
-
-  const incompletas = filas.filter(f => !f.registro || !f.aplicador || !f.carnet || f.superficieEstimada).length
-
-  const exportarCSV = () => {
-    downloadCSV(`cuaderno_tratamientos_${anio || 'todo'}`,
-      ['fecha', 'parcelas', 'municipio', 'cultivo', 'superficie_ha', 'plaga_o_justificacion', 'producto', 'materia_activa', 'num_registro', 'dosis', 'volumen_caldo_l_ha', 'plazo_seguridad', 'aplicador', 'carne_aplicador', 'equipo', 'observaciones'],
-      filas.map(f => ({
-        fecha: fechaES(f.fecha), parcelas: f.parcelas, municipio: f.municipio, cultivo: f.cultivo, superficie_ha: f.superficie,
-        plaga_o_justificacion: f.plaga, producto: f.producto, materia_activa: f.materia, num_registro: f.registro, dosis: f.dosis,
-        volumen_caldo_l_ha: f.caldo, plazo_seguridad: f.carencia, aplicador: f.aplicador, carne_aplicador: f.carnet, equipo: f.equipo, observaciones: f.observaciones,
-      })))
+  // Cambios rápidos desde el cuaderno (eficacia, tipo de abonado, albaranes)
+  const actualizar = async (tabla, campoId, id, cambios) => {
+    const { error: err } = await supabase.from(tabla).update(cambios).eq(campoId, id)
+    if (err) { setError(/column|schema/i.test(err.message) ? 'Falta ejecutar docs/SQL_migracion_v2.1_cuaderno.sql en Supabase.' : err.message); return }
+    cargar()
   }
 
-  const exportarCSVAbonos = () => {
-    downloadCSV(`cuaderno_fertilizacion_${anio || 'todo'}`,
-      ['fecha', 'parcelas', 'municipio', 'cultivo', 'superficie_ha', 'tipo_fertilizante', 'producto', 'riqueza_n_p2o5_k2o', 'dosis', 'cantidad_total_kg', 'n_kg_ha', 'p2o5_kg_ha', 'k2o_kg_ha', 'forma_aplicacion', 'aplicador', 'equipo', 'observaciones'],
-      abonados.map(f => ({
-        fecha: fechaES(f.fecha), parcelas: f.parcelas, municipio: f.municipio, cultivo: f.cultivo, superficie_ha: f.superficie,
-        tipo_fertilizante: f.tipoFert, producto: f.producto, riqueza_n_p2o5_k2o: f.npk, dosis: f.dosisTxt, cantidad_total_kg: f.aporte.kgTotales,
-        n_kg_ha: f.aporte.n, p2o5_kg_ha: f.aporte.p, k2o_kg_ha: f.aporte.k, forma_aplicacion: f.metodo, aplicador: f.aplicador, equipo: f.equipo, observaciones: f.observaciones,
-      })))
+  const pdf = async () => {
+    setGenerando(true)
+    try { await descargarCuadernoPDF({ cuaderno, explotacion, anio }) } catch (e) { setError(e.message) } finally { setGenerando(false) }
   }
 
-  const exportarPDFAbonos = async () => {
-    const [{ jsPDF }, { applyPlugin }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
-    applyPlugin(jsPDF)
-    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
-    const W = doc.internal.pageSize.getWidth()
-    doc.setFontSize(14)
-    doc.text('Registro de fertilización', 10, 12)
-    doc.setFontSize(9)
-    doc.text([lineaTitular(explotacion) || 'Titular: ____________________', `Año ${anio || 'todos'}${finca ? ' · ' + (fincas.find(f => String(f.id_finca) === finca)?.nombre || '') : ''}`].join('   ·   '), 10, 18)
-    doc.text(`Generado el ${new Date().toLocaleDateString('es-ES')}`, W - 10, 18, { align: 'right' })
-    doc.autoTable({
-      startY: 22,
-      head: [['Fecha', 'Parcela(s)', 'Cultivo', 'Sup. (ha)', 'Tipo', 'Abono', 'N-P₂O₅-K₂O (%)', 'Dosis', 'Total (kg)', 'N kg/ha', 'P₂O₅ kg/ha', 'K₂O kg/ha', 'Forma', 'Aplicador']],
-      body: abonados.map(f => [fechaES(f.fecha), f.parcelas, f.cultivo, f.superficie === '' ? '' : String(f.superficie), f.tipoFert, f.producto, f.npk, f.dosisTxt, String(f.aporte.kgTotales || ''), String(f.aporte.n), String(f.aporte.p), String(f.aporte.k), f.metodo, f.aplicador]),
-      theme: 'grid',
-      headStyles: { fillColor: [31, 77, 51], fontSize: 7 },
-      bodyStyles: { fontSize: 6.5, cellPadding: 1.4, overflow: 'linebreak' },
-      margin: { left: 10, right: 10 },
-    })
-    if (porFinca.length) {
-      doc.autoTable({
-        startY: doc.lastAutoTable.finalY + 6,
-        head: [['Finca', 'N (kg/ha)', 'P₂O₅ (kg/ha)', 'K₂O (kg/ha)']],
-        body: porFinca.map(r => [r.nombre, r.n.toFixed(1), r.p.toFixed(1), r.k.toFixed(1)]),
-        theme: 'grid',
-        headStyles: { fillColor: [31, 77, 51], fontSize: 7 },
-        bodyStyles: { fontSize: 7 },
-        margin: { left: 10 },
-        tableWidth: 120,
-      })
-    }
-    doc.save(`cuaderno_fertilizacion_${anio || 'todo'}.pdf`)
-  }
-
-  const exportarPDF = async () => {
-    const [{ jsPDF }, { applyPlugin }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
-    applyPlugin(jsPDF)
-    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
-    const W = doc.internal.pageSize.getWidth()
-    doc.setFontSize(14)
-    doc.text('Registro de tratamientos fitosanitarios', 10, 12)
-    doc.setFontSize(9)
-    doc.text([lineaTitular(explotacion) || 'Titular: ____________________', `Año ${anio || 'todos'}${finca ? ' · ' + (fincas.find(f => String(f.id_finca) === finca)?.nombre || '') : ''}`].join('   ·   '), 10, 18)
-    doc.text(`Generado el ${new Date().toLocaleDateString('es-ES')}`, W - 10, 18, { align: 'right' })
-    doc.autoTable({
-      startY: 22,
-      head: [['Fecha', 'Parcela(s)', 'Cultivo', 'Sup. (ha)', 'Plaga / motivo', 'Producto', 'Nº registro', 'Dosis', 'Caldo L/ha', 'P. seg.', 'Aplicador', 'Carné', 'Equipo']],
-      body: filas.map(f => [fechaES(f.fecha), f.parcelas, f.cultivo, f.superficie === '' ? '' : String(f.superficie), f.plaga, f.producto + (f.materia ? `\n(${f.materia})` : ''), f.registro, f.dosis, f.caldo, f.carencia, f.aplicador, f.carnet, f.equipo]),
-      theme: 'grid',
-      headStyles: { fillColor: [31, 77, 51], fontSize: 7 },
-      bodyStyles: { fontSize: 6.5, cellPadding: 1.4, overflow: 'linebreak' },
-      columnStyles: { 0: { cellWidth: 16 }, 1: { cellWidth: 40 }, 2: { cellWidth: 16 }, 3: { cellWidth: 12 }, 4: { cellWidth: 28 }, 5: { cellWidth: 30 }, 6: { cellWidth: 18 }, 7: { cellWidth: 12 }, 8: { cellWidth: 13 }, 9: { cellWidth: 11 }, 10: { cellWidth: 22 }, 11: { cellWidth: 18 }, 12: { cellWidth: 21 } },
-      margin: { left: 10, right: 10 },
-    })
-    doc.save(`cuaderno_tratamientos_${anio || 'todo'}.pdf`)
-  }
+  const csvFito = () => downloadCSV(`registro_fitosanitarios_${anio || 'todo'}`,
+    ['fecha', 'fecha_fin', 'id_parcelas', 'fincas', 'especie', 'variedad', 'superficie_ha', 'problema', 'aplicador', 'equipo', 'producto_sustancia', 'num_registro', 'dosis', 'eficacia', 'observaciones'],
+    cuaderno.tratamientos.map(t => ({ fecha: fechaES(t.fecha), fecha_fin: t.fechaFin ? fechaES(t.fechaFin) : '', id_parcelas: t.parcelas.join(' '), fincas: t.nombresFincas, especie: t.especie, variedad: t.variedad, superficie_ha: t.superficie, problema: t.problema, aplicador: t.aplicadorNombre, equipo: t.equipo ?? '', producto_sustancia: t.producto, num_registro: t.registro, dosis: t.dosis, eficacia: t.eficacia, observaciones: t.observaciones })))
+  const csvFert = () => downloadCSV(`registro_fertilizacion_${anio || 'todo'}`,
+    ['fecha', 'id_parcelas', 'ref_sigpac', 'superficie_ha', 'secano_regadio', 'especie', 'variedad', 'produccion_estimada_kg_ha', 'produccion_final_kg_ha', 'tipo_abono', 'num_albaran', 'riqueza_npk', 'dosis_producto', 'dosis_n_kg_ha', 'tipo_fertilizacion', 'observaciones'],
+    cuaderno.fertilizacion.map(x => ({ fecha: fechaES(x.fecha), id_parcelas: x.parcelas.join(' '), ref_sigpac: x.sigpac, superficie_ha: x.superficie, secano_regadio: x.regadio, especie: x.especie, variedad: x.variedad, produccion_estimada_kg_ha: x.prodEstimada ?? '', produccion_final_kg_ha: x.prodFinal ?? '', tipo_abono: x.tipoAbono, num_albaran: x.albaran, riqueza_npk: x.riqueza, dosis_producto: x.dosisProducto, dosis_n_kg_ha: x.dosisN, tipo_fertilizacion: x.tipoFertilizacion, observaciones: x.observaciones })))
 
   if (loading) return <Cargando texto="Preparando el cuaderno…" />
+
+  const irA = (donde) => setTab({ datos: 'datos', tratamientos: 'fito', abonados: 'fert', cosechas: 'cosecha' }[donde] || 'revision')
 
   return (
     <div>
       <Avisos error={error} />
-      <Cabecera titulo="Cuaderno de campo" descripcion="Tratamientos fitosanitarios y abonados, listos para una inspección. Se rellena con lo que apuntas en Tratamientos.">
-        {vista === 'fito' ? (
-          <>
-            <button type="button" className="btn btn-accent" onClick={exportarCSV} disabled={!filas.length}><Download size={16} aria-hidden="true" /> CSV</button>
-            <button type="button" className="btn btn-primary" onClick={exportarPDF} disabled={!filas.length}><FileDown size={16} aria-hidden="true" /> PDF</button>
-          </>
-        ) : (
-          <>
-            <button type="button" className="btn btn-accent" onClick={exportarCSVAbonos} disabled={!abonados.length}><Download size={16} aria-hidden="true" /> CSV</button>
-            <button type="button" className="btn btn-primary" onClick={exportarPDFAbonos} disabled={!abonados.length}><FileDown size={16} aria-hidden="true" /> PDF</button>
-          </>
-        )}
-      </Cabecera>
-
-      <div className="chips" role="tablist" aria-label="Apartado del cuaderno" style={{ marginBottom: 12 }}>
-        <button type="button" role="tab" aria-selected={vista === 'fito'} className={`chip${vista === 'fito' ? ' sel' : ''}`} onClick={() => setVista('fito')}>Fitosanitarios ({filas.length})</button>
-        <button type="button" role="tab" aria-selected={vista === 'fert'} className={`chip${vista === 'fert' ? ' sel' : ''}`} onClick={() => setVista('fert')}>Fertilización ({abonados.length})</button>
-      </div>
-
-      <div className="flex gap-12 mb-16 flex-wrap">
+      <Cabecera titulo="Cuaderno de explotación" descripcion="Con la estructura del modelo oficial. Se rellena solo con lo que apuntas; aquí revisas lo que falta y lo descargas.">
         <select className="form-select" style={{ width: 'auto' }} value={anio} onChange={e => setAnio(e.target.value)} aria-label="Año">
           <option value="">Todos los años</option>
           {anios.map(a => <option key={a} value={a}>{a}</option>)}
         </select>
-        <select className="form-select" style={{ width: 'auto' }} value={finca} onChange={e => setFinca(e.target.value)} aria-label="Finca">
-          <option value="">Todas las fincas</option>
-          {fincas.map(f => <option key={f.id_finca} value={String(f.id_finca)}>{f.nombre}</option>)}
-        </select>
+        <button type="button" className="btn btn-primary" onClick={pdf} disabled={generando}><FileDown size={16} aria-hidden="true" /> {generando ? 'Generando…' : 'Cuaderno completo (PDF)'}</button>
+      </Cabecera>
+
+      <div className="alert alert-info" role="note" style={{ fontSize: 14 }}>
+        <span>
+          <strong>Plazos:</strong> cada tratamiento se anota antes de que pase <b>un mes</b> (RD 1311/2012, art. 16) y cada abonado nitrogenado en <b>15 días</b>.
+          {' '}En papel solo vale <b>hasta el 31 de diciembre de 2026</b>: después el registro de tratamientos debe ser electrónico en la aplicación oficial.
+          {' '}Guarda <b>3 años</b> las facturas, los certificados de inspección de los equipos, los justificantes de envases y los albaranes de venta.
+        </span>
       </div>
 
-      {!explotacion.nif_titular && (
-        <div className="alert alert-info">Pon tu nombre y NIF en <button type="button" onClick={() => onNavigate?.('configuracion')} style={{ background: 'none', border: 'none', padding: 0, textDecoration: 'underline', cursor: 'pointer', font: 'inherit', color: 'inherit' }}>Ajustes</button> para que salgan en la cabecera del cuaderno.</div>
-      )}
-      {vista === 'fito' && incompletas > 0 && (
-        <div className="alert alert-warning" style={{ background: 'var(--aviso-fondo)', border: '1px solid var(--aviso)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
-          {incompletas} {incompletas === 1 ? 'tratamiento no tiene' : 'tratamientos no tienen'} todos los datos (nº de registro, aplicador, carné o superficie tratada). Complétalos en{' '}
-          <button type="button" onClick={() => onNavigate?.('aplicaciones')} style={{ background: 'none', border: 'none', padding: 0, textDecoration: 'underline', cursor: 'pointer', font: 'inherit', color: 'inherit' }}>Tratamientos</button>.
-          {' '}Si no pones superficie, se usa la de la finca entera.
-        </div>
-      )}
+      <div className="chips" role="tablist" aria-label="Apartados del cuaderno" style={{ margin: '12px 0 16px' }}>
+        {TABS.map(t => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`chip${tab === t.id ? ' sel' : ''}`} onClick={() => setTab(t.id)}>
+            {t.texto}
+            {t.id === 'revision' && obligatorios.length > 0 && <span className="contador" style={{ marginLeft: 6 }}>{obligatorios.length}</span>}
+            {t.id === 'fito' && <small style={{ display: 'inline', marginLeft: 4 }}>({cuaderno.tratamientos.length})</small>}
+            {t.id === 'fert' && <small style={{ display: 'inline', marginLeft: 4 }}>({cuaderno.fertilizacion.length})</small>}
+          </button>
+        ))}
+      </div>
 
-      {vista === 'fert' && (
+      {tab === 'revision' && (
         <>
-          <div className="card">
-            <div className="card-title">Abonados ({abonados.length})</div>
-            {abonados.length === 0 ? (
-              <Vacio texto="No hay abonados para este filtro. Apúntalos en Tratamientos → Abonados o desde el móvil con «Tratamiento → Abono»." />
-            ) : (
-              <div className="table-container">
-                <table className="data-table">
-                  <thead><tr><th>Fecha</th><th>Parcela(s)</th><th>Cultivo</th><th>Sup. (ha)</th><th>Abono</th><th>N-P-K</th><th>Dosis</th><th>N kg/ha</th><th>Forma</th></tr></thead>
-                  <tbody>
-                    {abonados.map(f => (
-                      <tr key={f.id}>
-                        <td style={{ whiteSpace: 'nowrap' }}>{fechaES(f.fecha)}</td>
-                        <td style={{ fontSize: 13 }}>{f.parcelas}</td>
-                        <td>{f.cultivo}</td>
-                        <td>{f.superficie === '' ? '—' : `${f.superficie}${f.superficieEstimada ? '*' : ''}`}</td>
-                        <td>{f.producto}<div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{f.tipoFert}</div></td>
-                        <td style={{ color: f.npk ? undefined : 'var(--color-danger)' }}>{f.npk || 'Falta'}</td>
-                        <td>{f.dosisTxt || '—'}</td>
-                        <td>{f.aporte.n || '—'}</td>
-                        <td>{f.metodo || '—'}</td>
-                      </tr>
+          {cuaderno.faltan.length === 0 ? (
+            <div className="alert alert-success">El cuaderno de {anio || 'todos los años'} tiene todos los datos. Puedes descargarlo en PDF.</div>
+          ) : (
+            <>
+              {obligatorios.length > 0 && (
+                <div className="card">
+                  <div className="card-title" style={{ color: 'var(--error)' }}>Falta para que esté completo ({obligatorios.length})</div>
+                  <ul className="pendientes">
+                    {obligatorios.map((f, i) => (
+                      <li key={i}>
+                        <button type="button" className="pendiente urgente" onClick={() => irA(f.donde)}>
+                          <span className="pendiente-texto">{f.texto}<span className="pendiente-detalle">{f.seccion} · {SECCION[f.seccion] || ''}</span></span>
+                        </button>
+                      </li>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-          {porFinca.length > 0 && (
-            <div className="card">
-              <div className="card-title">Nutrientes aportados por finca{anio ? ` en ${anio}` : ''}</div>
-              <div className="table-container">
-                <table className="data-table">
-                  <thead><tr><th>Finca</th><th>N (kg/ha)</th><th>P₂O₅ (kg/ha)</th><th>K₂O (kg/ha)</th></tr></thead>
-                  <tbody>
-                    {porFinca.map(r => (
-                      <tr key={r.nombre}><td>{r.nombre}</td><td><strong>{r.n.toFixed(1)}</strong></td><td>{r.p.toFixed(1)}</td><td>{r.k.toFixed(1)}</td></tr>
+                  </ul>
+                </div>
+              )}
+              {recomendados.length > 0 && (
+                <div className="card">
+                  <div className="card-title">Recomendable completar ({recomendados.length})</div>
+                  <ul className="pendientes">
+                    {recomendados.map((f, i) => (
+                      <li key={i}>
+                        <button type="button" className="pendiente info" onClick={() => irA(f.donde)}>
+                          <span className="pendiente-texto">{f.texto}<span className="pendiente-detalle">{f.seccion} · {SECCION[f.seccion] || ''}</span></span>
+                        </button>
+                      </li>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-              <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '10px 0 0' }}>
-                Suma de las unidades fertilizantes de cada abonado. Útil para el plan de abonado y para no pasarse de nitrógeno en zonas vulnerables.
-              </p>
-            </div>
+                  </ul>
+                </div>
+              )}
+            </>
           )}
+          <p className="text-muted text-sm">Los datos fijos (titular, carnés, equipos, SIGPAC) se rellenan una vez en «Datos fijos». Los productos, la dosis y la plaga, en Tratamientos.</p>
         </>
       )}
 
-      {vista === 'fito' && <div className="card">
-        <div className="card-title">Tratamientos ({filas.length})</div>
-        {filas.length === 0 ? (
-          <Vacio texto="No hay tratamientos para este filtro." />
-        ) : (
-          <div className="table-container">
-            <table className="data-table">
-              <thead><tr><th>Fecha</th><th>Parcela(s)</th><th>Cultivo</th><th>Sup. (ha)</th><th>Producto</th><th>Nº registro</th><th>Dosis</th><th>P. seguridad</th><th>Aplicador</th></tr></thead>
-              <tbody>
-                {filas.map(f => (
-                  <tr key={f.id}>
-                    <td style={{ whiteSpace: 'nowrap' }}>{fechaES(f.fecha)}</td>
-                    <td style={{ fontSize: 13 }}>{f.parcelas}</td>
-                    <td>{f.cultivo}</td>
-                    <td>{f.superficie === '' ? '—' : `${f.superficie}${f.superficieEstimada ? '*' : ''}`}</td>
-                    <td>{f.producto}<div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{f.plaga}</div></td>
-                    <td style={{ color: f.registro ? undefined : 'var(--color-danger)' }}>{f.registro || 'Falta'}</td>
-                    <td>{f.dosis || '—'}</td>
-                    <td>{f.carencia || '—'}</td>
-                    <td style={{ color: f.aplicador ? undefined : 'var(--color-danger)' }}>{f.aplicador || 'Falta'}{f.carnet && <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>Carné {f.carnet}</div>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {tab === 'fito' && (
+        <div className="card">
+          <div className="card-title" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+            <span>3.1 Actuaciones fitosanitarias ({cuaderno.tratamientos.length})</span>
+            <button type="button" className="btn btn-small btn-accent" onClick={csvFito} disabled={!cuaderno.tratamientos.length}><Download size={14} aria-hidden="true" /> CSV</button>
           </div>
-        )}
-      </div>}
-      <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-        * Superficie de la finca completa (no se indicó la superficie tratada). El formato oficial del cuaderno puede variar según la comunidad autónoma: revisa que tenga lo que te piden.
-      </p>
+          {cuaderno.tratamientos.length === 0 ? <Vacio texto="No hay tratamientos en este año." /> : (
+            <div className="table-container">
+              <table className="data-table">
+                <thead><tr><th>Fecha</th><th>Parcelas</th><th>Producto / sustancia</th><th>Nº registro</th><th>Dosis</th><th>Problema</th><th>Aplicador</th><th>Eficacia</th></tr></thead>
+                <tbody>
+                  {cuaderno.tratamientos.map(t => (
+                    <tr key={t.id}>
+                      <td style={{ whiteSpace: 'nowrap' }}>{fechaES(t.fecha)}</td>
+                      <td style={{ fontSize: 13 }}>{t.parcelas.join(', ') || <span style={{ color: 'var(--error)' }}>Falta</span>}<div className="text-muted" style={{ fontSize: 12 }}>{t.nombresFincas}</div></td>
+                      <td>{t.producto}{t.observaciones.includes('mezcla') && <div className="text-muted" style={{ fontSize: 12 }}>{t.observaciones}</div>}</td>
+                      <td style={{ color: t.registro ? undefined : 'var(--error)' }}>{t.registro || 'Falta'}</td>
+                      <td style={{ color: t.dosis ? undefined : 'var(--error)' }}>{t.dosis || 'Falta'}</td>
+                      <td style={{ color: t.problema ? undefined : 'var(--error)' }}>{t.problema || 'Falta'}</td>
+                      <td style={{ color: t.aplicadorNombre ? undefined : 'var(--error)' }}>{t.aplicadorNombre || 'Falta'}</td>
+                      <td>
+                        <select className="form-select" style={{ minHeight: 40, padding: '6px 8px', minWidth: 110 }} value={t.eficacia} aria-label={`Eficacia de ${t.a.producto}`}
+                          onChange={e => actualizar('aplicaciones', 'id_aplicacion', t.id, { eficacia: e.target.value || null })}>
+                          <option value="">—</option>
+                          {EFICACIAS.map(x => <option key={x} value={x}>{x}</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="text-muted text-sm" style={{ marginTop: 10 }}>En una mezcla va una línea por producto, con la misma fecha, parcela y aplicador. Para corregir un tratamiento, ve a <button type="button" className="enlace" onClick={() => onNavigate?.('aplicaciones')}>Tratamientos</button>.</p>
+        </div>
+      )}
+
+      {tab === 'fert' && (
+        <div className="card">
+          <div className="card-title" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+            <span>6 Fertilización ({cuaderno.fertilizacion.length})</span>
+            <button type="button" className="btn btn-small btn-accent" onClick={csvFert} disabled={!cuaderno.fertilizacion.length}><Download size={14} aria-hidden="true" /> CSV</button>
+          </div>
+          {cuaderno.fertilizacion.length === 0 ? <Vacio texto="No hay abonados en este año." /> : (
+            <div className="table-container">
+              <table className="data-table">
+                <thead><tr><th>Fecha</th><th>Parcelas</th><th>Abono</th><th>Riqueza N-P-K</th><th>Dosis</th><th>N kg/ha</th><th>Tipo</th><th>Nº albarán</th></tr></thead>
+                <tbody>
+                  {cuaderno.fertilizacion.map(x => (
+                    <tr key={x.id}>
+                      <td style={{ whiteSpace: 'nowrap' }}>{fechaES(x.fecha)}</td>
+                      <td style={{ fontSize: 13 }}>{x.parcelas.join(', ')}<div className="text-muted" style={{ fontSize: 12 }}>{x.nombresFincas}</div></td>
+                      <td>{x.tipoAbono}</td>
+                      <td style={{ color: x.riqueza ? undefined : 'var(--error)' }}>{x.riqueza || 'Falta'}</td>
+                      <td>{x.dosisProducto}</td>
+                      <td><strong>{x.dosisN}</strong></td>
+                      <td>
+                        <select className="form-select" style={{ minHeight: 40, padding: '6px 8px', minWidth: 100 }} value={x.tipoFertilizacion} aria-label="Tipo de abonado"
+                          onChange={e => actualizar('aplicaciones', 'id_aplicacion', x.id, { tipo_abonado: e.target.value || null })}>
+                          <option value="">—</option>
+                          <option value="AF">Fondo</option>
+                          <option value="AC">Cobertera</option>
+                          <option value="F">Fertirrigación</option>
+                        </select>
+                      </td>
+                      <td>
+                        <input className="form-input" style={{ minHeight: 40, padding: '6px 8px', width: 120 }} defaultValue={x.albaran} aria-label="Nº de albarán"
+                          onBlur={e => { if (e.target.value !== x.albaran) actualizar('aplicaciones', 'id_aplicacion', x.id, { num_albaran: e.target.value || null }) }} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'cosecha' && (
+        <div className="card">
+          <div className="card-title">5 Cosecha comercializada ({cuaderno.cosechaVendida.length})</div>
+          {cuaderno.cosechaVendida.length === 0 ? <Vacio texto="No hay cosechas en este año." /> : (
+            <div className="table-container">
+              <table className="data-table">
+                <thead><tr><th>Fecha</th><th>Producto</th><th>Kg</th><th>Parcela</th><th>Cliente</th><th>Nº albarán / factura</th><th>Nº lote</th></tr></thead>
+                <tbody>
+                  {cuaderno.cosechaVendida.map(c => (
+                    <tr key={c.id}>
+                      <td style={{ whiteSpace: 'nowrap' }}>{fechaES(c.fecha)}</td>
+                      <td>{c.producto}</td>
+                      <td>{Math.round(c.kg).toLocaleString('es-ES')}</td>
+                      <td>{c.parcela ?? '—'}</td>
+                      <td>{c.cliente || '—'}{c.cliente && !c.clienteNif && <div className="text-muted" style={{ fontSize: 12 }}>Falta su NIF (Datos fijos)</div>}</td>
+                      <td><input className="form-input" style={{ minHeight: 40, padding: '6px 8px', width: 130 }} defaultValue={c.albaran} aria-label="Nº de albarán" onBlur={e => { if (e.target.value !== c.albaran) actualizar('cosechas', 'id_cosecha', c.id, { num_albaran: e.target.value || null }) }} /></td>
+                      <td><input className="form-input" style={{ minHeight: 40, padding: '6px 8px', width: 100 }} defaultValue={c.lote} aria-label="Nº de lote" onBlur={e => { if (e.target.value !== c.lote) actualizar('cosechas', 'id_cosecha', c.id, { num_lote: e.target.value || null }) }} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="text-muted text-sm" style={{ marginTop: 10 }}>El nº de albarán y el lote son voluntarios en el modelo, pero ayudan si te piden la trazabilidad.</p>
+        </div>
+      )}
+
+      {tab === 'datos' && (
+        <DatosCuaderno
+          explotacion={explotacion}
+          guardarExplotacion={guardar}
+          fincas={fincas}
+          personal={personal}
+          maquinaria={maquinaria}
+          destinos={destinos}
+          personasUsadas={aplicaciones.filter(a => !esFertilizante(a)).map(a => a.aplicador).filter(Boolean)}
+          equiposUsados={aplicaciones.map(a => a.id_equipo).filter(Boolean)}
+          onDataChange={onDataChange}
+        />
+      )}
     </div>
   )
 }

@@ -22,8 +22,7 @@ function estadoInicial() {
     otroTipo: '',
     peones: Object.fromEntries((rec.ultimoEquipo || []).map(id => [id, horas])), // el mismo equipo que la última vez
     horasPorDefecto: horas,
-    maquina: '',
-    horasMaquina: horas,
+    maquinas: {}, // id_equipo → horas (se pueden marcar varias)
     gasoil: true,
     notas: '',
   }
@@ -53,6 +52,7 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
 
   const tipoFinal = d.tipo === 'Otros' && d.otroTipo.trim() ? d.otroTipo.trim() : d.tipo
   const idsPeones = Object.keys(d.peones).filter(id => personal.some(p => String(p.id_operario) === id))
+  const idsMaquinas = Object.keys(d.maquinas).filter(id => maquinaria.some(m => String(m.id_equipo) === id))
 
   // Con varias fincas, las horas de cada persona se reparten a partes iguales
   const secciones = () => {
@@ -64,7 +64,7 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
         id_finca: id,
         peones: idsPeones.map(op => ({ id_operario: op, horas: r2((parseFloat(d.peones[op]) || 0) / n) })),
       })),
-      maquinaria: d.maquina ? [{ id_equipo: d.maquina, horas: parseFloat(d.horasMaquina) || 0 }] : [],
+      maquinaria: idsMaquinas.map(id => ({ id_equipo: id, horas: parseFloat(d.maquinas[id]) || 0 })),
       include_gasoil: d.gasoil,
     }]
   }
@@ -89,7 +89,7 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
       if (err) throw err
       d.fincas.forEach(id => recordarUso('fincas', id))
       idsPeones.forEach(id => recordarUso('peones', id))
-      if (d.maquina) recordarUso('maquinas', d.maquina)
+      idsMaquinas.forEach(id => recordarUso('maquinas', id))
       recordar('ultimoTrabajo', d.tipo)
       recordar('ultimoEquipo', idsPeones)
       recordar('horasJornada', d.horasPorDefecto)
@@ -126,7 +126,7 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
       onAtras={() => setPaso(paso - 1)}
       pie={(
         <button type="button" className="btn btn-primary" disabled={!puedeSeguir || guardando} onClick={siguiente}>
-          {paso === PASOS.length - 1 ? (guardando ? 'Guardando…' : 'Guardar jornada') : (PASOS[paso] === 'maquina' && !d.maquina ? 'Sin máquina, seguir' : 'Siguiente')}
+          {paso === PASOS.length - 1 ? (guardando ? 'Guardando…' : 'Guardar jornada') : (PASOS[paso] === 'maquina' && !idsMaquinas.length ? 'Sin máquina, seguir' : 'Siguiente')}
         </button>
       )}
     >
@@ -201,18 +201,34 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
 
       {PASOS[paso] === 'maquina' && (
         <>
-          <h3 className="asistente-pregunta">¿Con máquina?</h3>
-          <Chips
-            lista
-            etiqueta="Máquina"
-            opciones={[{ valor: '', texto: 'Sin máquina' }, ...maquinas.map(m => ({ valor: String(m.id_equipo), texto: nombreEquipo(m) }))]}
-            valor={d.maquina}
-            onChange={v => set({ maquina: v })}
-          />
-          {d.maquina && (
+          <h3 className="asistente-pregunta">¿Con qué máquinas?</h3>
+          <p className="text-muted" style={{ marginTop: -8 }}>Puedes marcar varias. Si no hubo máquina, sigue sin marcar ninguna.</p>
+          {maquinas.length === 0 && <p className="text-muted">No hay maquinaria guardada.</p>}
+          {maquinas.map(m => {
+            const id = String(m.id_equipo)
+            const marcada = id in d.maquinas
+            return (
+              <div key={id} className="fila-persona">
+                <button
+                  type="button"
+                  className={`chip${marcada ? ' sel' : ''}`}
+                  style={{ flex: 1 }}
+                  role="checkbox"
+                  aria-checked={marcada}
+                  onClick={() => {
+                    const n = { ...d.maquinas }
+                    if (marcada) delete n[id]; else n[id] = d.horasPorDefecto
+                    set({ maquinas: n })
+                  }}
+                >
+                  {nombreEquipo(m)}
+                </button>
+                {marcada && <Stepper etiqueta={`Horas de ${nombreEquipo(m)}`} valor={d.maquinas[id]} onChange={v => set({ maquinas: { ...d.maquinas, [id]: v } })} />}
+              </div>
+            )
+          })}
+          {idsMaquinas.length > 0 && (
             <>
-              <div className="asistente-sub">Horas de máquina</div>
-              <Stepper valor={d.horasMaquina} onChange={v => set({ horasMaquina: v })} />
               <label className="chip" style={{ marginTop: 14, width: '100%' }}>
                 <input type="checkbox" checked={d.gasoil} onChange={e => set({ gasoil: e.target.checked })} style={{ width: 22, height: 22 }} />
                 Contar el gasoil
@@ -230,7 +246,7 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
             ['Finca', d.fincas.map(id => nombreFinca(fincas, id)).join(', ')],
             ['Trabajo', tipoFinal],
             ['Personas', idsPeones.length ? idsPeones.map(id => `${personal.find(p => String(p.id_operario) === id)?.nombre || id} (${d.peones[id]} h)`).join(', ') : 'Nadie'],
-            ['Máquina', d.maquina ? `${nombreEquipo(maquinaria.find(m => String(m.id_equipo) === d.maquina) || { id_equipo: d.maquina })} (${d.horasMaquina} h)` : 'No'],
+            [idsMaquinas.length > 1 ? 'Máquinas' : 'Máquina', idsMaquinas.length ? idsMaquinas.map(id => `${nombreEquipo(maquinaria.find(m => String(m.id_equipo) === id) || { id_equipo: id })} (${d.maquinas[id]} h)`).join(', ') : 'No'],
             ['Coste', eur(costes.total)],
           ]} />
           <div className="asistente-sub">Nota (opcional)</div>

@@ -7,6 +7,7 @@ import { laborDesdeSecciones } from '../../utils/costesLabor'
 import { guardarConCola } from '../../utils/offline'
 import { getParamValue } from '../../utils/params'
 import { aportes, leerNPK, TIPOS_FERTILIZANTE, METODOS_APLICACION, UNIDADES_DOSIS } from '../../utils/fertilizacion'
+import { TIPOS_ABONADO, CODIGOS_ORGANICOS } from '../../utils/cuadernoOficial'
 
 const PASOS = ['fecha', 'fincas', 'abono', 'dosis', 'quien', 'resumen']
 const num = (v) => parseFloat(String(v).replace(',', '.')) || 0
@@ -18,6 +19,7 @@ function estadoInicial() {
     fecha: hoy(), fincas: [],
     producto: '', tipo_fertilizante: 'Mineral', riqueza_n: '', riqueza_p: '', riqueza_k: '',
     dosis: '', unidad_dosis: 'kg/ha', metodo_aplicacion: rec.metodoAbonado || '', justificacion: '',
+    tipo_abonado: '', codigo_organico: '', num_albaran: '', produccion_estimada: '',
     id_operario: rec.abonadorId || '', aplicador: rec.abonador || '', id_equipo: rec.equipoAbonado || '', horas: rec.horasAbonado || 4, superficie_ha: '',
   }
 }
@@ -60,7 +62,7 @@ function AbonadoWizard({ fincas, personal, maquinaria, params, catalogos, onCerr
   }
 
   const puedeSeguir = {
-    fecha: !!d.fecha, fincas: d.fincas.length > 0, abono: !!d.producto.trim(), dosis: d.dosis !== '', quien: true, resumen: true,
+    fecha: !!d.fecha, fincas: d.fincas.length > 0, abono: !!d.producto.trim(), dosis: d.dosis !== '' && !!d.tipo_abonado, quien: true, resumen: true,
   }[PASOS[paso]]
 
   const guardar = async () => {
@@ -92,6 +94,11 @@ function AbonadoWizard({ fincas, personal, maquinaria, params, catalogos, onCerr
         cantidad_total: ap.kgTotales || null,
         metodo_aplicacion: d.metodo_aplicacion || null,
         justificacion: d.justificacion.trim() || null,
+        // Cuaderno oficial (migración v2.1): solo si tienen valor
+        ...(d.tipo_abonado ? { tipo_abonado: d.tipo_abonado } : {}),
+        ...(d.codigo_organico && String(d.tipo_fertilizante).startsWith('Orgánico') ? { codigo_organico: d.codigo_organico } : {}),
+        ...(d.num_albaran.trim() ? { num_albaran: d.num_albaran.trim() } : {}),
+        ...(d.produccion_estimada !== '' ? { produccion_estimada: num(d.produccion_estimada) } : {}),
         fecha_aplicacion: d.fecha,
         cultivo: cultivo || null,
         superficie_ha: superficie || null,
@@ -111,9 +118,11 @@ function AbonadoWizard({ fincas, personal, maquinaria, params, catalogos, onCerr
       onGuardado?.()
     } catch (err) {
       const m = err.message || ''
-      setError(/tipo|riqueza|unidad_dosis|cantidad_total|metodo_aplicacion/.test(m)
-        ? 'Falta preparar la base de datos para los abonados: ejecuta una vez docs/SQL_migracion_v2.0_abonados.sql en Supabase.'
-        : (m || 'No se pudo guardar'))
+      setError(/tipo_abonado|codigo_organico|num_albaran|produccion_estimada/.test(m)
+        ? 'Falta preparar la base de datos del cuaderno: ejecuta una vez docs/SQL_migracion_v2.1_cuaderno.sql en Supabase.'
+        : /tipo|riqueza|unidad_dosis|cantidad_total|metodo_aplicacion/.test(m)
+          ? 'Falta preparar la base de datos para los abonados: ejecuta una vez docs/SQL_migracion_v2.0_abonados.sql en Supabase.'
+          : (m || 'No se pudo guardar'))
     } finally {
       setGuardando(false)
     }
@@ -189,6 +198,14 @@ function AbonadoWizard({ fincas, personal, maquinaria, params, catalogos, onCerr
             <input className="form-input" style={campoGrande} inputMode="decimal" placeholder="P₂O₅" value={d.riqueza_p} onChange={e => set({ riqueza_p: e.target.value })} aria-label="Riqueza en fósforo P2O5 (%)" />
             <input className="form-input" style={campoGrande} inputMode="decimal" placeholder="K₂O" value={d.riqueza_k} onChange={e => set({ riqueza_k: e.target.value })} aria-label="Riqueza en potasio K2O (%)" />
           </div>
+          {String(d.tipo_fertilizante).startsWith('Orgánico') && (
+            <>
+              <div className="asistente-sub">¿De dónde viene?</div>
+              <Chips etiqueta="Origen del abono orgánico" opciones={CODIGOS_ORGANICOS.map(o => ({ valor: o.valor, texto: o.texto }))} valor={d.codigo_organico} onChange={v => set({ codigo_organico: v })} />
+            </>
+          )}
+          <div className="asistente-sub">Nº de albarán o factura (opcional)</div>
+          <input className="form-input" style={campoGrande} value={d.num_albaran} onChange={e => set({ num_albaran: e.target.value })} aria-label="Número de albarán" />
         </>
       )}
 
@@ -208,8 +225,10 @@ function AbonadoWizard({ fincas, personal, maquinaria, params, catalogos, onCerr
           )}
           <div className="asistente-sub">¿Cómo se echó?</div>
           <Chips etiqueta="Forma de aplicación" opciones={METODOS_APLICACION.map(m => ({ valor: m, texto: m }))} valor={d.metodo_aplicacion} onChange={v => set({ metodo_aplicacion: v })} />
-          <div className="asistente-sub">Motivo (opcional)</div>
-          <Chips etiqueta="Motivo" opciones={['Abonado de fondo', 'Cobertera', 'Corrector de carencias'].map(m => ({ valor: m, texto: m }))} valor={d.justificacion} onChange={v => set({ justificacion: v })} />
+          <div className="asistente-sub">¿Qué abonado es? (lo pide el cuaderno)</div>
+          <Chips etiqueta="Tipo de abonado" opciones={TIPOS_ABONADO.map(t => ({ valor: t.valor, texto: t.texto }))} valor={d.tipo_abonado} onChange={v => set({ tipo_abonado: v })} />
+          <div className="asistente-sub">Producción esperada (kg/ha, opcional)</div>
+          <input className="form-input" style={campoGrande} inputMode="decimal" value={d.produccion_estimada} onChange={e => set({ produccion_estimada: e.target.value })} aria-label="Producción esperada en kg por hectárea" />
         </>
       )}
 
@@ -247,6 +266,8 @@ function AbonadoWizard({ fincas, personal, maquinaria, params, catalogos, onCerr
             ['Total', ap.kgTotales ? `${ap.kgTotales.toLocaleString('es-ES')} kg` : ''],
             ['Nitrógeno', ap.n ? `${ap.n} kg/ha` : ''],
             ['Forma', d.metodo_aplicacion],
+            ['Abonado', TIPOS_ABONADO.find(t => t.valor === d.tipo_abonado)?.texto],
+            ['Albarán', d.num_albaran],
             ['Quién', d.aplicador],
             ['Superficie', `${Math.round(superficie * 100) / 100} ha`],
           ]} />

@@ -39,7 +39,7 @@ async function cargarCatalogos() {
   const cat = {
     productos: unicos(aplicaciones.filter(a => !esFertilizante(a)), 'producto').map(a => ({
       producto: a.producto, materia_activa: a.materia_activa, dosis: a.dosis, volumen_caldo: a.volumen_caldo,
-      carencia_dias: a.carencia_dias, num_registro: a.num_registro,
+      carencia_dias: a.carencia_dias, num_registro: a.num_registro, unidad_dosis: a.unidad_dosis,
     })),
     abonos: unicos(aplicaciones.filter(esFertilizante), 'producto').map(a => ({
       producto: a.producto, tipo_fertilizante: a.tipo_fertilizante, riqueza_n: a.riqueza_n, riqueza_p: a.riqueza_p, riqueza_k: a.riqueza_k,

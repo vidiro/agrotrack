@@ -49,7 +49,9 @@ async function enviar(tabla, datos) {
   if (tabla === '__tratamiento') {
     const { data, error } = await supabase.from('labores').insert([datos.labor]).select('id_labor').single()
     if (error) return { error }
-    const { error: e2 } = await supabase.from('aplicaciones').insert([{ ...datos.aplicacion, id_labor: data.id_labor }])
+    // Uno o varios productos (mezcla en el mismo caldo), todos ligados a la labor
+    const filas = (datos.aplicaciones || [datos.aplicacion]).map(ap => ({ ...ap, id_labor: data.id_labor }))
+    const { error: e2 } = await supabase.from('aplicaciones').insert(filas)
     return { error: e2 }
   }
   const { error } = await supabase.from(tabla).insert([datos])
