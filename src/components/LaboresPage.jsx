@@ -1,4 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
+import JornadaWizard from './campo/JornadaWizard'
+import { confirmarBorrado } from '../utils/deshacer'
+import { eur } from '../utils/formato'
 import { Inbox, Pencil, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import { format } from 'date-fns'
@@ -13,6 +16,7 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
   const [labores, setLabores] = useState([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
+  const [asistente, setAsistente] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [success, setSuccess] = useState('')
   const [error, setError] = useState('')
@@ -330,7 +334,7 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
 
   // === ELIMINAR ===
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar esta labor? Esta acción no se puede deshacer.')) return
+    if (!(await confirmarBorrado('¿Eliminar esta jornada?'))) return
     try {
       const { error: err } = await supabase.from('labores').delete().eq('id_labor', id)
       if (err) throw err
@@ -467,15 +471,20 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
           <option value="">Todos los meses</option>
           {mesesDisponibles.map(m => <option key={m} value={m}>{format(new Date(m + '-01T00:00:00'), 'MMMM yyyy', { locale: es })}</option>)}
         </select>
-        <button className="btn btn-primary" onClick={() => { if (showForm) { resetForm() } else { setForm(emptyForm()); setEditingId(null); setShowForm(true) } }}>
-          {showForm ? ' Cancelar' : '+ Nueva Labor'}
+        <button className="btn btn-primary" onClick={() => {
+          if (showForm) { resetForm(); return }
+          // En el móvil, apuntar una jornada nueva es el asistente paso a paso (el formulario completo queda para el ordenador)
+          if (window.matchMedia?.('(max-width: 768px)').matches) { setAsistente(true); return }
+          setForm(emptyForm()); setEditingId(null); setShowForm(true)
+        }}>
+          {showForm ? ' Cancelar' : '+ Nueva jornada'}
         </button>
       </div>
 
       {/* FORMULARIO */}
       {showForm && (
         <div className="card">
-          <div className="card-title"> {editingId ? 'Editar Labor' : 'Nueva Labor'}</div>
+          <div className="card-title"> {editingId ? 'Editar jornada' : 'Nueva jornada'}</div>
           <form onSubmit={handleSubmit}>
             <div className="form-group" style={{ marginBottom: 16 }}>
               <label className="form-label">Fecha *</label>
@@ -490,7 +499,7 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
                   {/* Header de sección */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ background: 'var(--color-primary)', color: 'white', borderRadius: 8, padding: '2px 10px', fontSize: 13, fontWeight: 600 }}>
+                      <span style={{ background: 'var(--color-primary)', color: 'white', borderRadius: 8, padding: '2px 10px', fontSize: '0.9rem', fontWeight: 600 }}>
                         Sección {secIdx + 1}
                       </span>
                       <div style={{ flex: 1 }}>
@@ -507,7 +516,7 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
 
                   {/* FINCAS Y PEONES */}
                   <div style={{ marginBottom: 12, paddingLeft: 8, borderLeft: '3px solid var(--color-primary)' }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: 'var(--color-text-secondary)' }}> Fincas y Peones</div>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: 8, color: 'var(--color-text-secondary)' }}> Fincas y Peones</div>
                     <div className="form-row" style={{ marginBottom: 8 }}>
                       <select className="form-select" value="" onChange={e => { if (e.target.value) addFincaToSection(secIdx, e.target.value) }}>
                         <option value="">+ Seleccionar finca...</option>
@@ -522,7 +531,7 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
                       return (
                         <div key={fincaAsign.id_finca} style={{ background: 'var(--color-card-bg)', borderRadius: 12, padding: 12, marginBottom: 8, border: '1px solid var(--color-border)' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                            <strong style={{ color: 'var(--color-primary)', fontSize: 14 }}> {finca?.nombre || 'Finca'}</strong>
+                            <strong style={{ color: 'var(--color-primary)', fontSize: '0.95rem' }}> {finca?.nombre || 'Finca'}</strong>
                             <button type="button" className="btn btn-small btn-danger" onClick={() => removeFincaFromSection(secIdx, fincaAsign.id_finca)} aria-label="Quitar finca"><X size={16} aria-hidden="true" /></button>
                           </div>
 
@@ -542,12 +551,12 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
                       )
                     })}
 
-                    {sec.fincas.length === 0 && <p style={{ fontSize: 13, color: 'var(--color-text-muted)', fontStyle: 'italic' }}>Selecciona fincas arriba.</p>}
+                    {sec.fincas.length === 0 && <p style={{ fontSize: '0.9rem', color: 'var(--color-text-muted)', fontStyle: 'italic' }}>Selecciona fincas arriba.</p>}
                   </div>
 
                   {/* MAQUINARIA */}
                   <div style={{ marginBottom: 12, paddingLeft: 8, borderLeft: '3px solid var(--color-accent)' }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: 'var(--color-text-secondary)' }}> Maquinaria</div>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: 8, color: 'var(--color-text-secondary)' }}> Maquinaria</div>
                     <div className="form-row" style={{ marginBottom: 8 }}>
                       <select className="form-select" value="" onChange={e => { if (e.target.value) addMaquinaToSection(secIdx, e.target.value) }}>
                         <option value="">+ Seleccionar máquina...</option>
@@ -561,7 +570,7 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
                       const equipo = maquinaria.find(m => idEq(m.id_equipo, maqAsign.id_equipo))
                       return (
                         <div key={maqAsign.id_equipo} style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6, background: 'var(--color-card-bg)', borderRadius: 12, padding: 10, border: '1px solid var(--color-border)' }}>
-                          <span style={{ flex: 2, fontWeight: 500, fontSize: 13 }}>
+                          <span style={{ flex: 2, fontWeight: 500, fontSize: '0.9rem' }}>
                             {equipo ? `${equipo.tipo} (${equipo.marca_modelo || 'Sin marca'})` : 'Equipo'}
                           </span>
                           <input type="number" className="form-input" style={{ flex: 1, maxWidth: 90 }} value={maqAsign.horas} onChange={e => updateMaquinaHorasInSection(secIdx, maqAsign.id_equipo, e.target.value)} step="0.5" min="0" placeholder="Horas" />
@@ -570,11 +579,11 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
                       )
                     })}
 
-                    {sec.maquinaria.length === 0 && <p style={{ fontSize: 13, color: 'var(--color-text-muted)', fontStyle: 'italic' }}>Sin maquinaria.</p>}
+                    {sec.maquinaria.length === 0 && <p style={{ fontSize: '0.9rem', color: 'var(--color-text-muted)', fontStyle: 'italic' }}>Sin maquinaria.</p>}
 
                     {sec.maquinaria.length > 0 && precioGasoilL > 0 && (
                       <div style={{ marginTop: 8 }}>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13 }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.9rem' }}>
                           <input type="checkbox" checked={sec.include_gasoil} onChange={e => updateSection(secIdx, 'include_gasoil', e.target.checked)} style={{ width: 18, height: 18, accentColor: 'var(--color-primary)' }} />
                           <strong> Incluir gasoil</strong>
                           <span style={{ color: 'var(--color-text-secondary)' }}>({precioGasoilL.toFixed(2)}€/L)</span>
@@ -585,8 +594,8 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
 
                   {/* Coste de esta sección */}
                   <div style={{ background: 'var(--color-card-bg)', borderRadius: 8, padding: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>Subtotal sección:</span>
-                    <strong style={{ color: 'var(--color-primary)' }}>{secCostes.total.toFixed(2)} €</strong>
+                    <span style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>Subtotal sección:</span>
+                    <strong style={{ color: 'var(--color-primary)' }}>{eur(secCostes.total)}</strong>
                   </div>
                 </div>
               )
@@ -600,12 +609,12 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
             {/* DESGLOSE TOTAL */}
             <div style={{ background: 'var(--color-bg)', borderRadius: 12, padding: 16, marginBottom: 16, border: '1px solid var(--color-border)' }}>
               <div style={{ fontWeight: 600, marginBottom: 8, color: 'var(--color-primary)' }}> Total de la jornada</div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 4 }}><span> Peones ({costes.totalHorasPeones}h):</span><strong>{costes.costePeones.toFixed(2)} €</strong></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 4 }}><span> Maquinaria ({costes.totalHorasMaq}h):</span><strong>{costes.costeMaquinaria.toFixed(2)} €</strong></div>
-              {costes.costeGasoil > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 4 }}><span> Gasoil:</span><strong>{costes.costeGasoil.toFixed(2)} €</strong></div>}
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem', marginBottom: 4 }}><span> Peones ({costes.totalHorasPeones}h):</span><strong>{eur(costes.costePeones)}</strong></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem', marginBottom: 4 }}><span> Maquinaria ({costes.totalHorasMaq}h):</span><strong>{eur(costes.costeMaquinaria)}</strong></div>
+              {costes.costeGasoil > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem', marginBottom: 4 }}><span> Gasoil:</span><strong>{eur(costes.costeGasoil)}</strong></div>}
               <div style={{ borderTop: '2px solid var(--color-primary)', marginTop: 8, paddingTop: 8, display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ fontWeight: 700, fontSize: 16 }}>TOTAL:</span>
-                <span style={{ fontWeight: 700, fontSize: 18, color: 'var(--color-primary)' }}>{costes.total.toFixed(2)} €</span>
+                <span style={{ fontWeight: 700, fontSize: 18, color: 'var(--color-primary)' }}>{eur(costes.total)}</span>
               </div>
             </div>
 
@@ -615,7 +624,7 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
             </div>
 
             <button type="submit" className={`btn btn-primary btn-full ${saving ? 'btn-loading' : ''}`} disabled={saving}>
-              {saving ? 'Guardando...' : editingId ? ' Guardar cambios' : ' Registrar labor'}
+              {saving ? 'Guardando...' : editingId ? ' Guardar cambios' : ' Guardar jornada'}
             </button>
           </form>
         </div>
@@ -623,7 +632,7 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
 
       {/* TABLA DE LABORES */}
       <div className="card">
-        <div className="card-title"> Labores registradas ({filteredLabores.length})</div>
+        <div className="card-title"> Jornadas apuntadas ({filteredLabores.length})</div>
         {filteredLabores.length > 0 ? (
           <div className="table-container">
             <table className="data-table">
@@ -636,14 +645,14 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
                       <td>{l.fecha ? format(new Date(l.fecha), 'dd/MM/yyyy') : '-'}</td>
                       <td>
                         {secciones.map((s, i) => (
-                          <div key={i} style={{ fontSize: 13 }}>{s.tipo_trabajo || '-'}</div>
+                          <div key={i} style={{ fontSize: '0.9rem' }}>{s.tipo_trabajo || '-'}</div>
                         ))}
                       </td>
-                      <td style={{ fontSize: 13 }}>{getFincaInfo(l)}</td>
-                      <td><strong>{(l.coste_total || 0).toFixed(2)} €</strong></td>
+                      <td style={{ fontSize: '0.9rem' }}>{getFincaInfo(l)}</td>
+                      <td><strong>{eur((l.coste_total || 0))}</strong></td>
                       <td>
-                        <button className="btn btn-small btn-accent" onClick={() => handleEdit(l)} aria-label={`Editar labor`}><Pencil size={16} aria-hidden="true" /></button>
-                        <button className="btn btn-small btn-danger" onClick={() => handleDelete(l.id_labor)} aria-label={`Eliminar labor`}><Trash2 size={16} aria-hidden="true" /></button>
+                        <button className="btn btn-small btn-accent" onClick={() => handleEdit(l)} aria-label={`Editar labor`}><Pencil size={16} aria-hidden="true" /> Editar</button>
+                        <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(l.id_labor)} aria-label={`Eliminar labor`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
                       </td>
                     </tr>
                   )
@@ -652,9 +661,13 @@ function LaboresPage({ fincas, personal, maquinaria, params, onDataChange }) {
             </table>
           </div>
         ) : (
-          <div className="empty-state"><div className="empty-state-icon" aria-hidden="true"><Inbox size={40} strokeWidth={1.5} /></div><div className="empty-state-text">No hay labores para este filtro</div></div>
+          <div className="empty-state"><div className="empty-state-icon" aria-hidden="true"><Inbox size={40} strokeWidth={1.5} /></div><div className="empty-state-text">No hay jornadas para este filtro</div></div>
         )}
       </div>
+      {asistente && (
+        <JornadaWizard fincas={fincas} personal={personal} maquinaria={maquinaria} params={params}
+          onCerrar={() => setAsistente(false)} onGuardado={() => { loadLabores(); onDataChange?.() }} />
+      )}
     </div>
   )
 }

@@ -58,10 +58,10 @@ function AjustesExtra({ modoCampo, toggleModoCampo, darkMode, toggleDarkMode }) 
       <div className="card">
         <div className="card-title">Datos del titular</div>
         {!disponible ? (
-          <p style={{ margin: 0, fontSize: 14 }}>Aplica la migración <code>docs/SQL_migracion_v1.8_papeleo.sql</code> en Supabase para guardar estos datos.</p>
+          <p style={{ margin: 0, fontSize: '0.95rem' }}>Aplica la migración <code>docs/SQL_migracion_v1.8_papeleo.sql</code> en Supabase para guardar estos datos.</p>
         ) : (
           <form onSubmit={guardarTitular}>
-            <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '-4px 0 12px' }}>Salen en la cabecera del cuaderno de tratamientos y los informes. Con tu NIF, la lectura de facturas no lo confunde con el de la empresa.</p>
+            <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)', margin: '-4px 0 12px' }}>Salen en la cabecera del cuaderno de tratamientos y los informes. Con tu NIF, la lectura de facturas no lo confunde con el de la empresa.</p>
             <div className="form-row">
               <Campo id="t-nombre" label="Nombre o razón social">
                 <input id="t-nombre" className="form-input" value={form.nombre_titular} onChange={e => setForm({ ...form, nombre_titular: e.target.value })} />
@@ -85,23 +85,23 @@ function AjustesExtra({ modoCampo, toggleModoCampo, darkMode, toggleDarkMode }) 
 
       <div className="card">
         <div className="card-title">Pantalla y uso en el campo</div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, minHeight: 44, cursor: 'pointer' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '1rem', minHeight: 44, cursor: 'pointer' }}>
           <input type="checkbox" checked={!!modoCampo} onChange={toggleModoCampo} style={{ width: 22, height: 22 }} />
           Modo campo: letra y botones más grandes y más contraste para ver el móvil al sol
         </label>
         {toggleDarkMode && (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, minHeight: 44, cursor: 'pointer' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '1rem', minHeight: 44, cursor: 'pointer' }}>
             <input type="checkbox" checked={!!darkMode} onChange={toggleDarkMode} style={{ width: 22, height: 22 }} />
             Modo oscuro (para usar de noche)
           </label>
         )}
-        <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '8px 0 0' }}>
+        <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)', margin: '8px 0 0' }}>
           Sin cobertura puedes apuntar jornadas, tratamientos, facturas con foto y recordatorios: se guardan en el móvil y se envían solos al volver la señal.
           {' '}{enLinea ? 'Ahora hay conexión.' : 'Ahora mismo no hay conexión.'}
           {pendientes > 0 && <> {pendientes} pendientes de enviar. <button type="button" className="btn btn-small btn-accent" onClick={() => procesarCola()}>Enviar ahora</button></>}
         </p>
         {fallidos.length > 0 && (
-          <div style={{ marginTop: 12, fontSize: 13 }}>
+          <div style={{ marginTop: 12, fontSize: '0.9rem' }}>
             <strong style={{ color: 'var(--color-danger)' }}>{fallidos.length} registros guardados sin cobertura no se pudieron enviar:</strong>
             <ul style={{ margin: '6px 0', paddingLeft: 18 }}>
               {fallidos.slice(0, 10).map(f => <li key={f.id}>{f.tabla} · {new Date(f.creado).toLocaleString('es-ES')} · {f.error}</li>)}
@@ -113,7 +113,7 @@ function AjustesExtra({ modoCampo, toggleModoCampo, darkMode, toggleDarkMode }) 
 
       <div className="card">
         <div className="card-title">Copia de seguridad</div>
-        <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>
+        <p style={{ fontSize: '0.95rem', color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>
           Descarga todos tus datos (fincas, labores, cosechas, gastos, facturas, ingresos…) en un ZIP, con versión para Excel. Hazla, por ejemplo, al cerrar cada campaña.
         </p>
         <button type="button" className="btn btn-primary" onClick={copia} disabled={!!backup}>{backup || 'Descargar copia de seguridad'}</button>

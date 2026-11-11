@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
 import { Inbox, Pencil, Trash2 } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import { isMissingTable } from '../utils/fetchAll'
@@ -102,7 +103,7 @@ function DestinosPage({ destinos: destinosOrig, preciosDestino: preciosOrig, onD
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar este destino?')) return
+    if (!(await confirmarBorrado('¿Eliminar este destino?'))) return
     try {
       const { error: err } = await supabase.from('destinos').delete().eq('id_destino', id)
       if (err) throw err
@@ -235,8 +236,8 @@ function DestinosPage({ destinos: destinosOrig, preciosDestino: preciosOrig, onD
                   </span>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-small btn-accent" onClick={() => handleEdit(d)} aria-label={`Editar destino ${d.nombre}`}><Pencil size={16} aria-hidden="true" /></button>
-                  <button className="btn btn-small btn-danger" onClick={() => handleDelete(d.id_destino)} aria-label={`Eliminar destino ${d.nombre}`}><Trash2 size={16} aria-hidden="true" /></button>
+                  <button className="btn btn-small btn-accent" onClick={() => handleEdit(d)} aria-label={`Editar destino ${d.nombre}`}><Pencil size={16} aria-hidden="true" /> Editar</button>
+                  <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(d.id_destino)} aria-label={`Eliminar destino ${d.nombre}`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
                 </div>
               </div>
 
@@ -324,7 +325,7 @@ function DestinosPage({ destinos: destinosOrig, preciosDestino: preciosOrig, onD
         <div className="empty-state">
           <div className="empty-state-icon" aria-hidden="true"><Inbox size={40} strokeWidth={1.5} /></div>
           <div className="empty-state-text">No hay destinos configurados</div>
-          <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: 8 }}>
+          <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginTop: 8 }}>
             Añade bodegas, cooperativas o mercados y configura sus precios
           </p>
         </div>

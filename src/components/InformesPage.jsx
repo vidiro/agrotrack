@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { eur } from '../utils/formato'
 import { supabase } from '../data/supabaseClient'
 import { fetchAll, isMissingTable } from '../utils/fetchAll'
 import { gastosCorrientes, gastosInversion, esGastoInversion } from '../utils/gastos'
@@ -11,7 +12,7 @@ import { cosechaKilogrados, cosechaAceite } from '../utils/cosecha'
 import { getParamValue } from '../utils/params'
 import { calendarioCampanas } from '../utils/campanas'
 import { useRecuperacion } from '../utils/useRecuperacion'
-import { textoEstado, etiquetaCampana, eur } from './RecuperacionInversion'
+import { textoEstado, etiquetaCampana, eur as eurRedondo } from './RecuperacionInversion'
 
 const COLORES = ['#1a472a', '#d4a017', '#c0392b', '#2980b9', '#8e44ad', '#27ae60', '#e67e22', '#16a085']
 
@@ -317,13 +318,13 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
   const handleExportCSV = () => {
     const rows = [
       { concepto: 'RESUMEN', valor: '' },
-      { concepto: 'Ingresos', valor: totales.totalIngresos.toFixed(2) + ' €' },
-      { concepto: 'Gastos directos', valor: totales.totalGastos.toFixed(2) + ' €' },
-      { concepto: 'Costes labores', valor: totales.totalCostesLabores.toFixed(2) + ' €' },
-      { concepto: '  - Salarios', valor: totales.totalCostePeones.toFixed(2) + ' €' },
-      { concepto: '  - Maquinaria', valor: totales.totalCosteMaquinaria.toFixed(2) + ' €' },
-      { concepto: '  - Gasóleo', valor: totales.totalCosteGasoil.toFixed(2) + ' €' },
-      { concepto: 'Balance', valor: totales.balance.toFixed(2) + ' €' },
+      { concepto: 'Ingresos', valor: eur(totales.totalIngresos) },
+      { concepto: 'Gastos directos', valor: eur(totales.totalGastos) },
+      { concepto: 'Costes labores', valor: eur(totales.totalCostesLabores) },
+      { concepto: '  - Salarios', valor: eur(totales.totalCostePeones) },
+      { concepto: '  - Maquinaria', valor: eur(totales.totalCosteMaquinaria) },
+      { concepto: '  - Gasóleo', valor: eur(totales.totalCosteGasoil) },
+      { concepto: 'Balance', valor: eur(totales.balance) },
       { concepto: '', valor: '' },
       { concepto: 'PRODUCCIÓN — VIÑA', valor: '' },
       ...produccionPorFinca.vina.map(f => ({ concepto: f.finca, valor: `${f.kg} kg${f.kilogrados > 0 ? ` · ${f.kilogrados} kg°` : ''}` })),
@@ -332,13 +333,13 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
       ...produccionPorFinca.olivar.map(f => ({ concepto: f.finca, valor: `${f.kg} kg${f.aceite > 0 ? ` · ${f.aceite.toFixed(1)} kg aceite` : ''}` })),
       { concepto: '', valor: '' },
       { concepto: 'GASTOS POR CATEGORÍA', valor: '' },
-      ...gastosPorCategoria.map(g => ({ concepto: g.nombre, valor: g.valor.toFixed(2) + ' €' })),
+      ...gastosPorCategoria.map(g => ({ concepto: g.nombre, valor: eur(g.valor) })),
       { concepto: '', valor: '' },
       { concepto: 'INGRESOS POR ORIGEN', valor: '' },
-      ...ingresosPorOrigen.map(i => ({ concepto: i.nombre, valor: i.valor.toFixed(2) + ' €' })),
+      ...ingresosPorOrigen.map(i => ({ concepto: i.nombre, valor: eur(i.valor) })),
       { concepto: '', valor: '' },
       { concepto: 'COSTES POR FINCA', valor: '' },
-      ...costesPorFinca.map(f => ({ concepto: f.finca, valor: f.total.toFixed(2) + ' €' })),
+      ...costesPorFinca.map(f => ({ concepto: f.finca, valor: eur(f.total) })),
       { concepto: '', valor: '' },
       { concepto: 'DETALLE DE GASTOS Y FACTURAS (fecha · nº factura · empresa · CIF · concepto)', valor: '' },
       ...[...gastosFiltrados, ...inversionesFiltradas]
@@ -351,7 +352,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
             g.nif_proveedor || 'Sin CIF',
             (g.concepto || '-') + (esGastoInversion(g) ? ' (inversión)' : ''),
           ].join(' · '),
-          valor: (g.importe || 0).toFixed(2) + ' €',
+          valor: eur((g.importe || 0)),
         }))
     ]
     downloadCSV(`informe_${periodType}_${selectedYear}`, ['concepto', 'valor'], rows)
@@ -398,7 +399,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
             </select>
           </div>
         </div>
-        <div style={{ marginTop: 8, fontSize: 13, color: 'var(--color-text-secondary)' }}>
+        <div style={{ marginTop: 8, fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
            {getPeriodLabel()}
         </div>
       </div>
@@ -406,26 +407,26 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
       {/* TARJETAS RESUMEN */}
       <div className="summary-grid">
         <div className="summary-card success">
-          <div className="summary-value">{totales.totalIngresos.toFixed(2)} €</div>
+          <div className="summary-value">{eur(totales.totalIngresos)}</div>
           <div className="summary-label">Ingresos ({totales.numIngresos})</div>
           {periodoAnterior.ingresos > 0 && (
-            <div style={{ fontSize: 12, color: varIngresos.positive ? 'var(--color-success)' : 'var(--color-danger)' }}>
+            <div style={{ fontSize: '0.875rem', color: varIngresos.positive ? 'var(--color-success)' : 'var(--color-danger)' }}>
               {varIngresos.positive ? '↑' : '↓'} {Math.abs(varIngresos.pct).toFixed(1)}% vs anterior
             </div>
           )}
         </div>
         <div className="summary-card danger">
-          <div className="summary-value">{(totales.totalGastos + totales.totalCostesLabores).toFixed(2)} €</div>
+          <div className="summary-value">{eur((totales.totalGastos + totales.totalCostesLabores))}</div>
           <div className="summary-label">Gastos totales</div>
           {periodoAnterior.gastos > 0 && (
-            <div style={{ fontSize: 12, color: !varGastos.positive ? 'var(--color-success)' : 'var(--color-danger)' }}>
+            <div style={{ fontSize: '0.875rem', color: !varGastos.positive ? 'var(--color-success)' : 'var(--color-danger)' }}>
               {varGastos.positive ? '↑' : '↓'} {Math.abs(varGastos.pct).toFixed(1)}% vs anterior
             </div>
           )}
         </div>
         <div className="summary-card">
           <div className="summary-value" style={{ color: totales.balance >= 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>
-            {totales.balance >= 0 ? '+' : ''}{totales.balance.toFixed(2)} €
+            {totales.balance >= 0 ? '+' : ''}{eur(totales.balance)}
           </div>
           <div className="summary-label">{totales.balance >= 0 ? ' Superávit' : ' Déficit'}</div>
         </div>
@@ -433,7 +434,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
           <div className="summary-value">{totales.totalProduccion.toFixed(0)} kg</div>
           <div className="summary-label">Producción ({totales.numCosechas})</div>
           {periodoAnterior.produccion > 0 && (
-            <div style={{ fontSize: 12, color: varProduccion.positive ? 'var(--color-success)' : 'var(--color-danger)' }}>
+            <div style={{ fontSize: '0.875rem', color: varProduccion.positive ? 'var(--color-success)' : 'var(--color-danger)' }}>
               {varProduccion.positive ? '↑' : '↓'} {Math.abs(varProduccion.pct).toFixed(1)}% vs anterior
             </div>
           )}
@@ -446,25 +447,25 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
         <table className="data-table">
           <thead><tr><th>Concepto</th><th style={{ textAlign: 'right' }}>Importe</th></tr></thead>
           <tbody>
-            <tr><td> Salarios (labores)</td><td style={{ textAlign: 'right' }}><strong>{totales.totalCostePeones.toFixed(2)} €</strong></td></tr>
-            <tr><td> Maquinaria</td><td style={{ textAlign: 'right' }}><strong>{totales.totalCosteMaquinaria.toFixed(2)} €</strong></td></tr>
-            <tr><td> Gasóleo</td><td style={{ textAlign: 'right' }}><strong>{totales.totalCosteGasoil.toFixed(2)} €</strong></td></tr>
+            <tr><td> Salarios (labores)</td><td style={{ textAlign: 'right' }}><strong>{eur(totales.totalCostePeones)}</strong></td></tr>
+            <tr><td> Maquinaria</td><td style={{ textAlign: 'right' }}><strong>{eur(totales.totalCosteMaquinaria)}</strong></td></tr>
+            <tr><td> Gasóleo</td><td style={{ textAlign: 'right' }}><strong>{eur(totales.totalCosteGasoil)}</strong></td></tr>
             <tr style={{ background: 'var(--color-bg)' }}>
               <td><strong>Subtotal costes labores ({totales.numLabores} registros)</strong></td>
-              <td style={{ textAlign: 'right' }}><strong>{totales.totalCostesLabores.toFixed(2)} €</strong></td>
+              <td style={{ textAlign: 'right' }}><strong>{eur(totales.totalCostesLabores)}</strong></td>
             </tr>
-            <tr><td> Gastos directos ({totales.numGastos} registros)</td><td style={{ textAlign: 'right' }}><strong>{totales.totalGastos.toFixed(2)} €</strong></td></tr>
+            <tr><td> Gastos directos ({totales.numGastos} registros)</td><td style={{ textAlign: 'right' }}><strong>{eur(totales.totalGastos)}</strong></td></tr>
             <tr style={{ background: 'var(--color-bg)' }}>
               <td><strong>Total gastos + costes</strong></td>
-              <td style={{ textAlign: 'right' }}><strong style={{ color: 'var(--color-danger)' }}>{(totales.totalGastos + totales.totalCostesLabores).toFixed(2)} €</strong></td>
+              <td style={{ textAlign: 'right' }}><strong style={{ color: 'var(--color-danger)' }}>{eur((totales.totalGastos + totales.totalCostesLabores))}</strong></td>
             </tr>
             {totalInversiones > 0 && (
               <tr>
                 <td>
                   Inversiones ({inversionesFiltradas.length} registros)
-                  <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>Gastos de categoría «Inversión»: aparecen en el detalle de gastos, pero no restan en el balance</div>
+                  <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>Gastos de categoría «Inversión»: aparecen en el detalle de gastos, pero no restan en el balance</div>
                 </td>
-                <td style={{ textAlign: 'right' }}><strong>{totalInversiones.toFixed(2)} €</strong></td>
+                <td style={{ textAlign: 'right' }}><strong>{eur(totalInversiones)}</strong></td>
               </tr>
             )}
           </tbody>
@@ -479,11 +480,11 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
             <thead><tr><th>Origen</th><th style={{ textAlign: 'right' }}>Importe</th></tr></thead>
             <tbody>
               {ingresosPorOrigen.map((item, i) => (
-                <tr key={i}><td>{item.nombre}</td><td style={{ textAlign: 'right' }}><strong>{item.valor.toFixed(2)} €</strong></td></tr>
+                <tr key={i}><td>{item.nombre}</td><td style={{ textAlign: 'right' }}><strong>{eur(item.valor)}</strong></td></tr>
               ))}
               <tr style={{ background: 'var(--color-bg)' }}>
                 <td><strong>Total ingresos</strong></td>
-                <td style={{ textAlign: 'right' }}><strong style={{ color: 'var(--color-success)' }}>{totales.totalIngresos.toFixed(2)} €</strong></td></tr>
+                <td style={{ textAlign: 'right' }}><strong style={{ color: 'var(--color-success)' }}>{eur(totales.totalIngresos)}</strong></td></tr>
             </tbody>
           </table>
         ) : (
@@ -504,7 +505,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
                     <Cell key={`cell-${index}`} fill={COLORES[index % COLORES.length]} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(v) => `${v.toFixed(2)} €`} />
+                <Tooltip formatter={(v) => `${eur(v)}`} />
                 <Legend verticalAlign="bottom" height={36} formatter={(value) => <span style={{ fontSize: '0.75rem' }}>{value}</span>} />
               </PieChart>
             </ResponsiveContainer>
@@ -524,7 +525,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
                     <Cell key={`cell-${index}`} fill={['#27ae60', '#2ecc71', '#1abc9c', '#3498db', '#9b59b6'][index % 5]} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(v) => `${v.toFixed(2)} €`} />
+                <Tooltip formatter={(v) => `${eur(v)}`} />
                 <Legend verticalAlign="bottom" height={36} formatter={(value) => <span style={{ fontSize: '0.75rem' }}>{value}</span>} />
               </PieChart>
             </ResponsiveContainer>
@@ -600,7 +601,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
       {/* COSTES POR FINCA */}
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="card-title"> Costes por Finca</div>
-        <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: '-4px 0 12px' }}>
+        <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', margin: '-4px 0 12px' }}>
           «Gastos» son los registrados en la página Gastos para cada finca. Las compras de tierra, plantaciones o maquinaria deben ir en Inversiones, no aquí.
         </p>
         {costesPorFinca.length > 0 ? (
@@ -611,11 +612,11 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
                 {costesPorFinca.map((f, i) => (
                   <tr key={i}>
                     <td>{f.finca}</td>
-                    <td style={{ textAlign: 'right' }}>{f.peones.toFixed(2)} €</td>
-                    <td style={{ textAlign: 'right' }}>{f.maquinaria.toFixed(2)} €</td>
-                    <td style={{ textAlign: 'right' }}>{f.gasoil.toFixed(2)} €</td>
-                    <td style={{ textAlign: 'right' }}>{f.gastos.toFixed(2)} €</td>
-                    <td style={{ textAlign: 'right' }}><strong>{f.total.toFixed(2)} €</strong></td>
+                    <td style={{ textAlign: 'right' }}>{eur(f.peones)}</td>
+                    <td style={{ textAlign: 'right' }}>{eur(f.maquinaria)}</td>
+                    <td style={{ textAlign: 'right' }}>{eur(f.gasoil)}</td>
+                    <td style={{ textAlign: 'right' }}>{eur(f.gastos)}</td>
+                    <td style={{ textAlign: 'right' }}><strong>{eur(f.total)}</strong></td>
                   </tr>
                 ))}
               </tbody>
@@ -630,7 +631,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
       {recuperacion.resultados.length > 0 && (
         <div className="card" style={{ marginBottom: 16 }}>
           <div className="card-title">Recuperación de inversiones por finca</div>
-          <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: '-4px 0 12px' }}>
+          <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', margin: '-4px 0 12px' }}>
             Desde la compra hasta hoy, sin depender del período elegido arriba. Pulsa una finca para ver el detalle.
           </p>
           <div className="table-container">
@@ -652,10 +653,10 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
                         {r.nombre}
                       </button>
                     </td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{eur(r.inversion)}</td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{eur(r.recuperado)}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{eurRedondo(r.inversion)}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{eurRedondo(r.recuperado)}</td>
                     <td style={{ textAlign: 'right', fontWeight: 600 }}>{Math.round(r.pct * 100)} %</td>
-                    <td style={{ fontSize: 13 }} title={textoEstado(r)}>
+                    <td style={{ fontSize: '0.9rem' }} title={textoEstado(r)}>
                       {r.estado === 'recuperada' ? `Pagada (${etiquetaCampana(r.campanaPago)})`
                         : r.estado === 'en_curso' ? `≈ ${etiquetaCampana(r.campanaPago)}`
                         : 'No al ritmo actual'}

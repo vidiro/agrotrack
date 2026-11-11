@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
+import { eur } from '../utils/formato'
 import { Inbox, Paperclip, Pencil, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import { fetchAll } from '../utils/fetchAll'
@@ -134,7 +136,7 @@ function GastosPage({ fincas, onDataChange }) {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar este gasto?')) return
+    if (!(await confirmarBorrado('¿Eliminar este gasto?'))) return
     setError('')
     try {
       const { error: err } = await supabase.from('gastos_manual').delete().eq('id_gasto', id)
@@ -189,12 +191,12 @@ function GastosPage({ fincas, onDataChange }) {
           <div className="summary-label">Gastos este mes</div>
         </div>
         <div className="summary-card danger">
-          <div className="summary-value">{totalMes.toFixed(2)} €</div>
+          <div className="summary-value">{eur(totalMes)}</div>
           <div className="summary-label">Total este mes{totalInversionMes > 0 ? ' (sin inversiones)' : ''}</div>
         </div>
         {totalInversionMes > 0 && (
           <div className="summary-card accent">
-            <div className="summary-value">{totalInversionMes.toFixed(2)} €</div>
+            <div className="summary-value">{eur(totalInversionMes)}</div>
             <div className="summary-label">Inversiones este mes</div>
           </div>
         )}
@@ -283,7 +285,7 @@ function GastosPage({ fincas, onDataChange }) {
                   <option value="Otro">Otro</option>
                 </select>
                 {form.categoria === 'Inversión' && (
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 4 }}>
+                  <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginTop: 4 }}>
                     Compra de tierra, plantación, maquinaria… Se guarda aquí como justificante, pero no resta en los balances: cuenta como inversión de la finca que elijas.
                   </div>
                 )}
@@ -305,7 +307,7 @@ function GastosPage({ fincas, onDataChange }) {
               </div>
             </div>
             <fieldset style={{ border: '1px solid var(--color-border)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
-              <legend style={{ fontSize: 13, fontWeight: 600, padding: '0 6px' }}>Datos de factura (opcional)</legend>
+              <legend style={{ fontSize: '0.9rem', fontWeight: 600, padding: '0 6px' }}>Datos de factura (opcional)</legend>
               <div className="form-row">
                 <div className="form-group">
                   <label className="form-label" htmlFor="g-proveedor">Empresa</label>
@@ -318,7 +320,7 @@ function GastosPage({ fincas, onDataChange }) {
                   <label className="form-label" htmlFor="g-nif">NIF/CIF</label>
                   <input id="g-nif" type="text" name="nif_proveedor" className="form-input" value={form.nif_proveedor} onChange={e => setForm(autocompletarEmpresa(form, 'nif_proveedor', e.target.value, buscar))} placeholder="B12345678" autoCapitalize="characters" />
                   {form.nif_proveedor && !nifValido(form.nif_proveedor) && (
-                    <div style={{ fontSize: 12, color: 'var(--color-warning)', marginTop: 4 }}>Revisa el NIF/CIF: el formato o la letra de control no cuadran.</div>
+                    <div style={{ fontSize: '0.875rem', color: 'var(--color-warning)', marginTop: 4 }}>Revisa el NIF/CIF: el formato o la letra de control no cuadran.</div>
                   )}
                 </div>
               </div>
@@ -362,17 +364,17 @@ function GastosPage({ fincas, onDataChange }) {
                       {g.concepto || '-'}
                       {g.adjunto_path && <span title="Tiene foto de la factura" style={{ marginLeft: 6, color: 'var(--color-primary)' }}><Paperclip size={13} aria-label="Con foto" /></span>}
                       {(g.num_factura || g.proveedor) && (
-                        <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                        <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
                           {[g.proveedor, g.num_factura && `Fra. ${g.num_factura}`].filter(Boolean).join(' · ')}
                         </div>
                       )}
                     </td>
                     <td><span className={`badge badge-${g.categoria === 'Inversión' ? 'yellow' : g.categoria === 'Salario' ? 'blue' : 'green'}`}>{g.categoria || '-'}</span></td>
-                    <td><strong>{g.importe ? `${g.importe.toFixed(2)} €` : '-'}</strong></td>
+                    <td><strong>{g.importe ? `${eur(g.importe)}` : '-'}</strong></td>
                     <td>{g.forma_pago || '-'}</td>
                     <td>
-                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(g)} aria-label={`Editar gasto ${g.concepto}`}><Pencil size={16} aria-hidden="true" /></button>
-                      <button className="btn btn-small btn-danger" onClick={() => handleDelete(g.id_gasto)} aria-label={`Eliminar gasto ${g.concepto}`}><Trash2 size={16} aria-hidden="true" /></button>
+                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(g)} aria-label={`Editar gasto ${g.concepto}`}><Pencil size={16} aria-hidden="true" /> Editar</button>
+                      <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(g.id_gasto)} aria-label={`Eliminar gasto ${g.concepto}`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
                     </td>
                   </tr>
                 ))}

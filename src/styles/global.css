@@ -198,7 +198,7 @@ body {
 }
 
 .sidebar-header p {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   opacity: 0.7;
   margin-top: 4px;
   color: var(--lino);
@@ -256,7 +256,7 @@ body {
 }
 
 .sidebar-user {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   opacity: 0.75;
   padding: 8px 12px 4px;
   overflow: hidden;
@@ -366,7 +366,7 @@ body {
   align-items: center;
   gap: 4px;
   padding: 8px 10px;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-family: var(--fuente-ui);
   background: none;
   border: none;
@@ -490,7 +490,7 @@ body {
 
 .btn-small {
   padding: 8px 14px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   min-height: 36px;
   border-radius: var(--radio-pequeno);
 }
@@ -572,7 +572,7 @@ body {
   padding: 12px 14px;
   text-align: left;
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 
@@ -624,7 +624,7 @@ body {
 }
 
 .summary-label {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--texto-suave);
   margin-top: 6px;
   font-weight: 500;
@@ -723,7 +723,7 @@ body {
   align-items: center;
   padding: 4px 10px;
   border-radius: var(--radio-completo);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.025em;
   font-family: var(--fuente-ui);
@@ -864,7 +864,7 @@ body {
   }
 
   .data-table {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
   }
 
   .data-table th,
@@ -961,7 +961,7 @@ body {
   padding: 8px 14px;
   border: 1.5px solid var(--borde);
   border-radius: var(--radio-completo);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 500;
   background: var(--superficie);
   color: var(--texto-suave);
@@ -1019,7 +1019,7 @@ body {
 
 .finca-card-id {
   font-family: monospace;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   color: var(--texto-suave);
   background: var(--fondo);
   padding: 3px 8px;
@@ -1042,7 +1042,7 @@ body {
 }
 
 .finca-card-notes {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--texto-suave);
   font-style: italic;
   margin-bottom: 12px;
@@ -1098,7 +1098,7 @@ body {
 }
 
 .personal-card-notes {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--texto-suave);
   font-style: italic;
   margin-bottom: 8px;
@@ -1239,7 +1239,7 @@ body {
 
 .login-hint {
   margin-top: 20px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--texto-suave);
   line-height: 1.4;
 }
@@ -1363,7 +1363,7 @@ body {
 }
 
 .nav-grupo-titulo {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1378,7 +1378,7 @@ body {
 
 .section-tabs-titulo {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1431,7 +1431,7 @@ body {
   border-radius: var(--radio-completo);
   background: var(--aviso-fondo);
   color: #7a5a00;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -1497,7 +1497,7 @@ body {
 
 .pendiente-detalle {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--texto-suave);
 }
 
@@ -1549,7 +1549,7 @@ body {
     content: attr(data-label);
     flex-shrink: 0;
     max-width: 45%;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--texto-suave);
     text-align: left;
@@ -1613,7 +1613,7 @@ body {
 }
 
 :root.modo-campo .bottom-nav-item {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: #000000;
 }
 
@@ -1754,7 +1754,7 @@ body {
 
 .apuntar-tile span.sub {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--texto-suave);
   margin-top: 2px;
 }
@@ -1877,7 +1877,7 @@ body {
 
 .chip small {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--texto-suave);
 }
 
@@ -2255,7 +2255,7 @@ body.asistente-abierto {
   min-height: 32px;
   padding: 4px 12px;
   border-radius: var(--radio-completo);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2480,7 +2480,7 @@ body.asistente-abierto {
 
 .panel-pie {
   margin: 14px 0 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--texto-suave);
 }
 
@@ -2495,7 +2495,7 @@ body.asistente-abierto {
   background: var(--tinte-teja);
   color: var(--tono-teja);
   font-family: var(--fuente-ui);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -2587,20 +2587,20 @@ body.asistente-abierto {
   align-items: center;
   gap: 4px 10px;
   margin-top: 4px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--texto-suave);
 }
 
 .recordatorio-meta .enlace {
   padding: 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .etiqueta {
   display: inline-block;
   padding: 2px 9px;
   border-radius: var(--radio-completo);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -2638,7 +2638,7 @@ body.asistente-abierto {
 }
 
 .cifra-etiqueta {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--texto-suave);
 }
@@ -2781,7 +2781,7 @@ body.asistente-abierto {
   }
 
   .bottom-nav-item {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
   }
 
   .section-tabs-titulo {
@@ -2820,7 +2820,7 @@ body.asistente-abierto {
   }
 
   .accion-texto span {
-    font-size: 0.84rem;
+    font-size: 0.875rem;
   }
 
   .panel {
@@ -2863,6 +2863,279 @@ body.asistente-abierto {
   .section-tab {
     min-height: 40px;
     padding: 6px 12px;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
+}
+
+/* ============================================
+   v2.2 · Accesibilidad (vista cansada, sol, dedos gruesos)
+   ============================================ */
+
+/* Colores con contraste suficiente (4,5:1) sobre sus fondos */
+:root {
+  --info: #1d5f8c;
+  --aviso: #855b00;
+  --color-text-muted: #5b6459;
+}
+
+:root.dark {
+  --info: #8cc4ea;
+  --aviso: #f0c75e;
+  --color-text-muted: #a8a8a8;
+}
+
+.alert-info,
+.badge-blue {
+  color: #174e74;
+}
+
+:root.dark .alert-info,
+:root.dark .badge-blue {
+  color: #b9dcf3;
+}
+
+/* Tamaño de letra elegido con el botón «Aa» (todo lo que va en rem crece con él) */
+html.letra-grande { font-size: 18px; }
+html.letra-muy-grande { font-size: 20.5px; }
+
+.boton-letra {
+  font-family: var(--fuente-titulo);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--verde-campo);
+}
+
+:root.dark .boton-letra { color: var(--tono-verde); }
+
+/* Nada más pequeño que un dedo: 44 px de alto mínimo */
+.btn-small {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.enlace {
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 1rem;
+}
+
+.recordatorio-meta .enlace {
+  min-height: 36px;
+  padding: 4px 6px;
+  font-size: 0.95rem;
+}
+
+.check-recordatorio {
+  width: 48px;
+  height: 48px;
+}
+
+/* Editar y borrar, separados para no borrar sin querer */
+.btn-borrar {
+  margin-left: 14px;
+}
+
+.data-table td .btn + .btn {
+  margin-left: 10px;
+}
+
+.data-table td .btn + .btn-borrar {
+  margin-left: 18px;
+}
+
+.finca-card-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-start;
+}
+
+.finca-card-actions .btn-borrar {
+  margin-left: auto;
+}
+
+.info-etiqueta {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.info-row {
+  font-size: 1rem;
+  flex-wrap: wrap;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+/* Aviso «Borrando… · Deshacer» */
+.aviso-deshacer {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(560px, calc(100vw - 24px));
+  padding: 12px 12px 12px 18px;
+  border-radius: 16px;
+  background: #16201a;
+  color: #f6f1e4;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.aviso-deshacer-texto {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.aviso-deshacer-btn {
+  flex-shrink: 0;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--trigo);
+  color: #16201a;
+  font-family: var(--fuente-ui);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aviso-deshacer-barra {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 100%;
+  background: var(--trigo);
+  transform-origin: left;
+  animation: agotar linear forwards;
+}
+
+@keyframes agotar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Repetir la última jornada */
+.repetir-jornada {
+  width: 100%;
+  min-height: 0;
+  margin-top: 22px;
+  padding: 18px;
+  gap: 0;
+}
+
+/* Modo trabajador */
+.modo-trabajador .main-content {
+  max-width: 720px;
+  padding-bottom: 48px;
+}
+
+.modo-trabajador .acciones-grid {
+  grid-template-columns: 1fr;
+}
+
+.modo-trabajador .accion {
+  flex-direction: row;
+  align-items: center;
+  min-height: 104px;
+  gap: 18px;
+}
+
+.modo-trabajador .accion-texto strong {
+  font-size: 1.4rem;
+}
+
+@media (max-width: 768px) {
+  .aviso-deshacer {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .modo-trabajador .aviso-deshacer {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .section-tab {
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+
+  .data-table,
+  .data-table td {
+    font-size: 1rem;
+  }
+
+  /* En las tarjetas del móvil los botones van a la izquierda, lejos del botón «+» */
+  .data-table.tarjetas td[data-label="Acciones"],
+  .data-table.tarjetas td[data-label=""] {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    padding-right: 76px;
+  }
+
+  .data-table.tarjetas td[data-label="Acciones"]::before {
+    display: none;
+  }
+
+  .bottom-nav-item {
+    font-size: 0.8rem;
+    min-height: 56px;
+  }
+
+  /* Con letra grande, las acciones de Inicio pasan a una columna para que el texto quepa */
+  html.letra-muy-grande .acciones-grid {
+    grid-template-columns: 1fr;
+  }
+
+  html.letra-muy-grande .accion {
+    flex-direction: row;
+    align-items: center;
+    min-height: 96px;
+  }
+
+  html.letra-muy-grande .cifras {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Nada se sale del ancho del móvil (si no, el teléfono encoge toda la página) */
+.main-content {
+  overflow-x: clip;
+}
+
+@media (max-width: 640px) {
+  .data-table.tarjetas td {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .data-table.tarjetas td > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .data-table.tarjetas td input,
+  .data-table.tarjetas td select {
+    max-width: 100%;
+    min-width: 0 !important;
+  }
+}
+
+/* En el móvil, los botones de cada tarjeta se separan con hueco (no con margen) para que no queden torcidos al saltar de línea */
+@media (max-width: 768px) {
+  .data-table.tarjetas td[data-label="Acciones"],
+  .data-table.tarjetas td[data-label=""] { gap: 10px 16px; }
+  .data-table.tarjetas td .btn + .btn,
+  .data-table.tarjetas td .btn + .btn-borrar,
+  .data-table.tarjetas td .btn-borrar { margin-left: 0; }
 }

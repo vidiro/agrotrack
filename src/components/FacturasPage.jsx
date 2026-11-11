@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
 import { AlertTriangle, Camera, Inbox, Paperclip, Pencil, Search, Trash2, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { supabase } from '../data/supabaseClient'
@@ -270,7 +271,7 @@ function FacturasPage({ fincas, onDataChange, onNavigate }) {
   }
 
   const handleDelete = async (f) => {
-    if (!confirm(`¿Eliminar la factura ${f.num_factura || ''} de ${f.proveedor || 'esta empresa'}? También se borra el gasto.`)) return
+    if (!(await confirmarBorrado(`¿Eliminar la factura ${f.num_factura || ''} de ${f.proveedor || 'esta empresa'}? También se borra el gasto.`))) return
     try {
       const { error: err } = await supabase.from('gastos_manual').delete().eq('id_gasto', f.id_gasto)
       if (err) throw err
@@ -345,7 +346,7 @@ function FacturasPage({ fincas, onDataChange, onNavigate }) {
       </div>
 
       {sinFacturaPeriodo > 0 && (
-        <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>
+        <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>
           Hay {sinFacturaPeriodo} {sinFacturaPeriodo === 1 ? 'gasto' : 'gastos'}{filtroAnio ? ` de ${filtroAnio}` : ''} sin datos de factura.
           Puedes completarlos desde{' '}
           <button type="button" onClick={() => onNavigate?.('gastos')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--color-primary)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}>Gastos</button>.
@@ -394,7 +395,7 @@ function FacturasPage({ fincas, onDataChange, onNavigate }) {
                   {archivo ? 'Cambiar foto o PDF' : 'Hacer foto o subir PDF'}
                   <input type="file" accept="image/*,application/pdf" onChange={e => elegirArchivo(e.target.files?.[0])} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
                 </label>
-                <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 6 }} role="status" aria-live="polite">
+                <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginTop: 6 }} role="status" aria-live="polite">
                   {lectura.estado === 'leyendo'
                     ? `${lectura.mensaje} ${Math.round(lectura.progreso * 100)} %`
                     : lectura.mensaje || (adjuntoActual && !archivo ? 'Esta factura ya tiene foto guardada.' : 'Con una foto, la app intenta rellenar CIF, nº, fecha e importe.')}
@@ -417,7 +418,7 @@ function FacturasPage({ fincas, onDataChange, onNavigate }) {
                 <label className="form-label" htmlFor="f-nif">NIF/CIF</label>
                 <input id="f-nif" type="text" className="form-input" value={form.nif_proveedor} onChange={e => cambiarNIF(e.target.value)} placeholder="B12345678" autoCapitalize="characters" />
                 {form.nif_proveedor && !nifValido(form.nif_proveedor) && (
-                  <div style={{ fontSize: 12, color: 'var(--color-warning)', marginTop: 4 }}>Revisa el NIF/CIF: el formato o la letra de control no cuadran.</div>
+                  <div style={{ fontSize: '0.875rem', color: 'var(--color-warning)', marginTop: 4 }}>Revisa el NIF/CIF: el formato o la letra de control no cuadran.</div>
                 )}
               </div>
             </div>
@@ -426,7 +427,7 @@ function FacturasPage({ fincas, onDataChange, onNavigate }) {
                 <label className="form-label" htmlFor="f-num">Nº de factura *</label>
                 <input id="f-num" type="text" className="form-input" value={form.num_factura} onChange={e => setForm({ ...form, num_factura: e.target.value })} placeholder="Ej: F-2026/0123" required />
                 {duplicadaEnForm && (
-                  <div style={{ fontSize: 12, color: 'var(--color-warning)', marginTop: 4 }}>Ya hay una factura con este número de esta empresa.</div>
+                  <div style={{ fontSize: '0.875rem', color: 'var(--color-warning)', marginTop: 4 }}>Ya hay una factura con este número de esta empresa.</div>
                 )}
               </div>
               <div className="form-group">
@@ -469,7 +470,7 @@ function FacturasPage({ fincas, onDataChange, onNavigate }) {
               <label className="form-label" htmlFor="f-obs">Observaciones</label>
               <textarea id="f-obs" className="form-textarea" value={form.observaciones} onChange={e => setForm({ ...form, observaciones: e.target.value })} />
             </div>
-            <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>
+            <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>
               La factura se guarda también como gasto: cuenta en balances, informes y en la finca elegida.
             </p>
             <button type="submit" className={`btn btn-primary btn-full ${saving ? 'btn-loading' : ''}`} disabled={saving}>
@@ -518,11 +519,11 @@ function FacturasPage({ fincas, onDataChange, onNavigate }) {
                       </td>
                       <td>
                         {f.proveedor || '—'}
-                        <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{f.nif_proveedor || 'Sin NIF/CIF'}</div>
+                        <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>{f.nif_proveedor || 'Sin NIF/CIF'}</div>
                       </td>
                       <td>
                         {f.concepto || '—'}
-                        <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{f.categoria || ''}{esGastoInversion(f) ? ' (no resta en balances)' : ''}</div>
+                        <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>{f.categoria || ''}{esGastoInversion(f) ? ' (no resta en balances)' : ''}</div>
                       </td>
                       <td>{fincaNombre(f.id_finca)}</td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><strong>{eur(f.importe)}</strong></td>
@@ -572,13 +573,13 @@ function FacturasPage({ fincas, onDataChange, onNavigate }) {
       <div className="card">
         <div className="card-title">Empresas guardadas</div>
         {!proveedoresDisponible ? (
-          <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: 0 }}>
+          <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)', margin: 0 }}>
             Para guardar empresas aplica la migración <code>docs/SQL_migracion_v1.7_proveedores.sql</code> en Supabase.
             Mientras tanto, el CIF se autocompleta con las facturas que ya tienes.
           </p>
         ) : (
           <>
-            <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: '-4px 0 12px' }}>
+            <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', margin: '-4px 0 12px' }}>
               Al escribir el nombre de una de estas empresas (o su CIF) en una factura, el otro dato se rellena solo. Cada factura nueva guarda su empresa automáticamente.
             </p>
             <form
@@ -600,7 +601,7 @@ function FacturasPage({ fincas, onDataChange, onNavigate }) {
               <button type="submit" className="btn btn-primary">Guardar empresa</button>
             </form>
             {nuevaEmpresa.nif && !nifValido(nuevaEmpresa.nif) && (
-              <div style={{ fontSize: 12, color: 'var(--color-warning)', margin: '-8px 0 12px' }}>Revisa el CIF/NIF: el formato o la letra de control no cuadran.</div>
+              <div style={{ fontSize: '0.875rem', color: 'var(--color-warning)', margin: '-8px 0 12px' }}>Revisa el CIF/NIF: el formato o la letra de control no cuadran.</div>
             )}
             {empresas.filter(e => e.guardada).length > 0 ? (
               <div className="table-container">
@@ -626,7 +627,7 @@ function FacturasPage({ fincas, onDataChange, onNavigate }) {
                 </table>
               </div>
             ) : (
-              <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: 0 }}>Aún no hay empresas guardadas.</p>
+              <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)', margin: 0 }}>Aún no hay empresas guardadas.</p>
             )}
           </>
         )}

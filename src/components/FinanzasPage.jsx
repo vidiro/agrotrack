@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { eur } from '../utils/formato'
 import { supabase } from '../data/supabaseClient'
 import { fetchAll } from '../utils/fetchAll'
 import { gastosCorrientes, esGastoInversion } from '../utils/gastos'
@@ -117,15 +118,15 @@ function FinanzasPage({ fincas, params, onDataChange }) {
       {/* Resumen del mes */}
       <div className="summary-grid">
         <div className="summary-card">
-          <div className="summary-value">{totalGastosMes.toFixed(2)} €</div>
+          <div className="summary-value">{eur(totalGastosMes)}</div>
           <div className="summary-label">Gastos manuales</div>
         </div>
         <div className="summary-card accent">
-          <div className="summary-value">{totalLaboresMes.toFixed(2)} €</div>
+          <div className="summary-value">{eur(totalLaboresMes)}</div>
           <div className="summary-label">Costes de labores</div>
         </div>
         <div className="summary-card danger">
-          <div className="summary-value">{(totalGastosMes + totalLaboresMes).toFixed(2)} €</div>
+          <div className="summary-value">{eur((totalGastosMes + totalLaboresMes))}</div>
           <div className="summary-label">Total gastos mes</div>
         </div>
         <div className="summary-card success">
@@ -133,7 +134,7 @@ function FinanzasPage({ fincas, params, onDataChange }) {
           <div className="summary-label">Producción mes</div>
         </div>
         <div className="summary-card success">
-          <div className="summary-value">{totalIngresosMes.toFixed(2)} €</div>
+          <div className="summary-value">{eur(totalIngresosMes)}</div>
           <div className="summary-label">Ingresos mes</div>
         </div>
       </div>
@@ -146,7 +147,7 @@ function FinanzasPage({ fincas, params, onDataChange }) {
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="mes" fontSize={10} />
             <YAxis fontSize={12} />
-            <Tooltip formatter={(v) => `${v.toFixed(2)} €`} />
+            <Tooltip formatter={(v) => `${eur(v)}`} />
             <Bar dataKey="gastos" fill="#c0392b" name="Gastos manuales" radius={[4, 4, 0, 0]} />
             <Bar dataKey="labores" fill="#1a472a" name="Costes labores" radius={[4, 4, 0, 0]} />
           </BarChart>
@@ -175,12 +176,12 @@ function FinanzasPage({ fincas, params, onDataChange }) {
                     <td>{g.fecha ? format(new Date(g.fecha), 'dd/MM/yyyy') : '-'}</td>
                     <td>{g.concepto || '-'}</td>
                     <td>{g.categoria || '-'}{esGastoInversion(g) ? ' (no suma)' : ''}</td>
-                    <td><strong>{g.importe ? `${g.importe.toFixed(2)} €` : '-'}</strong></td>
+                    <td><strong>{g.importe ? `${eur(g.importe)}` : '-'}</strong></td>
                   </tr>
                 ))}
               <tr style={{ borderTop: '2px solid var(--color-primary)' }}>
-                <td colSpan="3"><strong>TOTAL GASTOS</strong> <span style={{ fontSize: 12 }}>(sin inversiones)</span></td>
-                <td><strong>{totalGastosMes.toFixed(2)} €</strong></td>
+                <td colSpan="3"><strong>TOTAL GASTOS</strong> <span style={{ fontSize: '0.875rem' }}>(sin inversiones)</span></td>
+                <td><strong>{eur(totalGastosMes)}</strong></td>
               </tr>
             </tbody>
           </table>
@@ -192,19 +193,19 @@ function FinanzasPage({ fincas, params, onDataChange }) {
         <div className="card-title"> Resumen Anual (últimos 12 meses)</div>
         <div className="summary-grid">
           <div className="summary-card">
-            <div className="summary-value">{totalGastosAnual.toFixed(2)} €</div>
+            <div className="summary-value">{eur(totalGastosAnual)}</div>
             <div className="summary-label">Total gastos manuales</div>
           </div>
           <div className="summary-card accent">
-            <div className="summary-value">{totalLaboresAnual.toFixed(2)} €</div>
+            <div className="summary-value">{eur(totalLaboresAnual)}</div>
             <div className="summary-label">Total costes labores</div>
           </div>
           <div className="summary-card success">
-            <div className="summary-value">{totalIngresosAnual.toFixed(2)} €</div>
+            <div className="summary-value">{eur(totalIngresosAnual)}</div>
             <div className="summary-label">Total ingresos (últimos 12 meses)</div>
           </div>
           <div className={`summary-card ${balanceAnual >= 0 ? 'success' : 'danger'}`}>
-            <div className="summary-value">{balanceAnual >= 0 ? '+' : ''}{balanceAnual.toFixed(2)} €</div>
+            <div className="summary-value">{balanceAnual >= 0 ? '+' : ''}{eur(balanceAnual)}</div>
             <div className="summary-label">Balance últimos 12 meses (ingresos − gastos − costes)</div>
           </div>
         </div>

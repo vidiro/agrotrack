@@ -3,6 +3,10 @@ import { supabase, isSupabaseConfigured } from './data/supabaseClient'
 import { isMissingTable } from './utils/fetchAll'
 import LoginPage from './components/LoginPage'
 import TopBar from './components/TopBar'
+import AvisoDeshacer from './components/AvisoDeshacer'
+import ModoTrabajador from './components/ModoTrabajador'
+import { useLetra } from './utils/letra'
+import { useRol } from './utils/rol'
 import AccionesApuntar from './components/campo/AccionesApuntar'
 import BottomNav from './components/BottomNav'
 import SectionTabs from './components/SectionTabs'
@@ -75,6 +79,10 @@ function App() {
     try { localStorage.setItem('agrotrack-modo-campo', String(modoCampo)) } catch { /* sin almacenamiento */ }
   }, [modoCampo])
   const toggleModoCampo = () => setModoCampo(prev => !prev)
+
+  // Tamaño de letra (botón «Aa») y perfil de quien entra (titular o trabajador)
+  const letra = useLetra()
+  const rol = useRol(session)
 
   // Envíos guardados sin cobertura: se mandan al recuperar la señal
   useEffect(() => { iniciarColaAutomatica() }, [])
@@ -178,13 +186,33 @@ function App() {
     return (
       <div className="boot-screen" aria-busy="true">
         <div className="spinner"></div>
-        <p>Cargando AGROtrack...</p>
+        <p>Cargando Tempero...</p>
       </div>
     )
   }
 
   if (!session) {
     return <LoginPage darkMode={darkMode} toggleDarkMode={toggleDarkMode} />
+  }
+
+  // Hasta saber quién ha entrado no se enseña nada (para que un trabajador no vea la app completa)
+  if (rol.rol === null) {
+    return (
+      <div className="boot-screen" aria-busy="true">
+        <div className="spinner"></div>
+        <p>Cargando Tempero...</p>
+      </div>
+    )
+  }
+
+  // Trabajadores: una sola pantalla, sin dinero ni menús
+  if (rol.rol === 'trabajador') {
+    return (
+      <>
+        <ModoTrabajador rol={rol} fincas={fincas} personal={personal} maquinaria={maquinaria} params={params} letra={letra} onLogout={handleLogout} onDataChange={onDataChange} />
+        <AvisoDeshacer />
+      </>
+    )
   }
 
   const renderPage = () => {
@@ -266,7 +294,7 @@ function App() {
 
   return (
     <div className="app-container">
-      <TopBar currentPage={currentPage} setCurrentPage={setCurrentPage} darkMode={darkMode} toggleDarkMode={toggleDarkMode} />
+      <TopBar currentPage={currentPage} setCurrentPage={setCurrentPage} darkMode={darkMode} toggleDarkMode={toggleDarkMode} letra={letra} />
 
       <main className="main-content">
         <SectionTabs currentPage={currentPage} setCurrentPage={setCurrentPage} />
@@ -305,6 +333,7 @@ function App() {
         <AccionesApuntar modo="fab" fincas={fincas} personal={personal} maquinaria={maquinaria} params={params} onDataChange={onDataChange} />
       )}
 
+      <AvisoDeshacer />
       <BottomNav currentPage={currentPage} setCurrentPage={setCurrentPage} />
     </div>
   )

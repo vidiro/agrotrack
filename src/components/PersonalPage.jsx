@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
+import { eur } from '../utils/formato'
 import { Pencil, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 
@@ -103,7 +105,7 @@ function PersonalPage({ personal: personalOrig, onDataChange }) {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar este operario? Esta acción no se puede deshacer.')) return
+    if (!(await confirmarBorrado('¿Eliminar este operario? Esta acción no se puede deshacer.'))) return
     try {
       const { error: err } = await supabase.from('personal').delete().eq('id_operario', id)
       if (err) throw err
@@ -235,10 +237,10 @@ function PersonalPage({ personal: personalOrig, onDataChange }) {
                   <tr key={p.id_operario}>
                     <td><strong>{p.nombre}</strong></td>
                     <td><span className="badge badge-blue">{p.categoria || 'Peón'}</span></td>
-                    <td>{p.coste_h ? `${p.coste_h.toFixed(2)} €` : '-'}</td>
+                    <td>{p.coste_h ? `${eur(p.coste_h)}` : '-'}</td>
                     <td>
-                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(p)} aria-label={`Editar operario ${p.nombre}`}><Pencil size={16} aria-hidden="true" /></button>
-                      <button className="btn btn-small btn-danger" onClick={() => handleDelete(p.id_operario)} aria-label={`Eliminar operario ${p.nombre}`}><Trash2 size={16} aria-hidden="true" /></button>
+                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(p)} aria-label={`Editar operario ${p.nombre}`}><Pencil size={16} aria-hidden="true" /> Editar</button>
+                      <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(p.id_operario)} aria-label={`Eliminar operario ${p.nombre}`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
                     </td>
                   </tr>
                 ))}

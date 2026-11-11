@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
+import { eur } from '../utils/formato'
 import { Inbox, Pencil, Trash2 } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import { isMissingTable, fetchAll } from '../utils/fetchAll'
@@ -126,7 +128,7 @@ function AmortizacionesPage({ fincas, onDataChange }) {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar esta amortización?')) return
+    if (!(await confirmarBorrado('¿Eliminar esta amortización?'))) return
     try {
       const { error: err } = await supabase.from('amortizaciones').delete().eq('id', id)
       if (err) throw err
@@ -216,11 +218,11 @@ function AmortizacionesPage({ fincas, onDataChange }) {
                   <option value="">No vincular</option>
                   {gastosInv.filter(g => !gastosYaVinculados.has(String(g.id_gasto))).map(g => (
                     <option key={g.id_gasto} value={g.id_gasto}>
-                      {g.fecha ? g.fecha.substring(0, 10) : '—'} · {g.concepto || 'Sin concepto'} · {(parseFloat(g.importe) || 0).toFixed(2)} €
+                      {g.fecha ? g.fecha.substring(0, 10) : '—'} · {g.concepto || 'Sin concepto'} · {eur((parseFloat(g.importe) || 0))}
                     </option>
                   ))}
                 </select>
-                <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 4 }}>
+                <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginTop: 4 }}>
                   Si vinculas el gasto, la compra se cuenta una sola vez en la recuperación de la inversión.
                 </div>
               </div>
@@ -256,7 +258,7 @@ function AmortizacionesPage({ fincas, onDataChange }) {
                 <label className="form-label">Importe de compra (€) *</label>
                 <input type="number" className="form-input" value={form.importe_compra} onChange={e => setForm({ ...form, importe_compra: e.target.value })} step="0.01" min="0" placeholder="0.00" required />
                 {form.categoria === 'Terreno' && (
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 4 }}>
+                  <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginTop: 4 }}>
                     Incluye notaría, registro e impuesto de transmisiones. Si la parcela venía plantada, registra la plantación aparte como «Plantación».
                   </div>
                 )}
@@ -296,14 +298,14 @@ function AmortizacionesPage({ fincas, onDataChange }) {
 
             {form.importe_compra && esAmortizable(form) && (
               <div style={{ background: 'var(--color-bg)', borderRadius: 12, padding: 12, marginBottom: 16, border: '1px solid var(--color-border)' }}>
-                <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--color-primary)', fontSize: 13 }}> Amortización calculada</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--color-primary)', fontSize: '0.9rem' }}> Amortización calculada</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
                   <span>Mensual:</span>
-                  <strong>{calcAmortMensual(form).toFixed(2)} €</strong>
+                  <strong>{eur(calcAmortMensual(form))}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
                   <span>Anual:</span>
-                  <strong>{calcAmortAnual(form).toFixed(2)} €</strong>
+                  <strong>{eur(calcAmortAnual(form))}</strong>
                 </div>
               </div>
             )}
@@ -341,15 +343,15 @@ function AmortizacionesPage({ fincas, onDataChange }) {
                   <tr key={item.id}>
                     <td>
                       <div style={{ fontWeight: 500 }}>{item.descripcion}</div>
-                      <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{item.categoria} · {esAmortizable(item) ? `${item.meses_amortizacion} meses` : 'no se amortiza'}{item.id_gasto ? ' · vinculado a Gastos' : ''}</div>
+                      <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>{item.categoria} · {esAmortizable(item) ? `${item.meses_amortizacion} meses` : 'no se amortiza'}{item.id_gasto ? ' · vinculado a Gastos' : ''}</div>
                     </td>
                     <td>{getFincaNombre(item.id_finca)}</td>
-                    <td style={{ textAlign: 'right' }}>{(item.importe_compra || 0).toFixed(2)} €</td>
-                    <td style={{ textAlign: 'right' }}>{esAmortizable(item) ? `${calcAmortMensual(item).toFixed(2)} €` : '—'}</td>
-                    <td style={{ textAlign: 'right', fontWeight: 600 }}>{esAmortizable(item) ? `${calcAmortAnual(item).toFixed(2)} €` : '—'}</td>
+                    <td style={{ textAlign: 'right' }}>{eur((item.importe_compra || 0))}</td>
+                    <td style={{ textAlign: 'right' }}>{esAmortizable(item) ? `${eur(calcAmortMensual(item))}` : '—'}</td>
+                    <td style={{ textAlign: 'right', fontWeight: 600 }}>{esAmortizable(item) ? `${eur(calcAmortAnual(item))}` : '—'}</td>
                     <td>
-                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(item)} aria-label={`Editar ${item.descripcion}`}><Pencil size={16} aria-hidden="true" /></button>
-                      <button className="btn btn-small btn-danger" onClick={() => handleDelete(item.id)} aria-label={`Eliminar ${item.descripcion}`}><Trash2 size={16} aria-hidden="true" /></button>
+                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(item)} aria-label={`Editar ${item.descripcion}`}><Pencil size={16} aria-hidden="true" /> Editar</button>
+                      <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(item.id)} aria-label={`Eliminar ${item.descripcion}`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
                     </td>
                   </tr>
                 ))}
@@ -360,7 +362,7 @@ function AmortizacionesPage({ fincas, onDataChange }) {
           <div className="empty-state">
             <div className="empty-state-icon" aria-hidden="true"><Inbox size={40} strokeWidth={1.5} /></div>
             <div className="empty-state-text">No hay inversiones registradas</div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 8 }}>
+            <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginTop: 8 }}>
               Registra compras de tierra, plantaciones, riego, tractores o construcciones
             </div>
           </div>
@@ -369,7 +371,7 @@ function AmortizacionesPage({ fincas, onDataChange }) {
 
       {/* NOTE */}
       <div className="card" style={{ marginTop: 16 }}>
-        <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+        <div style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
           <strong>¿Cómo funciona?</strong><br />
           Cuando compras algo caro que dura años (tractor, riego, plantación…), su coste se reparte entre los años que lo vas a usar.
           Por ejemplo: un tractor de 30.000 € con vida útil de 10 años = 3.000 €/año de amortización. La cuota aparece en el informe PDF.<br />

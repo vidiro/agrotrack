@@ -24,7 +24,7 @@ function Sidebar({ currentPage, setCurrentPage, mobileMenuOpen, setMobileMenuOpe
   return (
     <aside className={`sidebar ${mobileMenuOpen ? 'open' : ''}`} aria-label="Menú">
       <div className="sidebar-header">
-        <h1>{getIcon('Tractor', { size: 24 })} AGROtrack</h1>
+        <h1>{getIcon('Tractor', { size: 24 })} Tempero</h1>
         <p>El papeleo del campo, hecho</p>
       </div>
       <nav className="nav-menu">

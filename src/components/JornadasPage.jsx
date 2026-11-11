@@ -127,7 +127,7 @@ function JornadasPage({ personal = [], fincas = [] }) {
           </ul>
         )}
       </div>
-      <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Coste estimado con el €/hora de cada persona en Personal.</p>
+      <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>Coste estimado con el €/hora de cada persona en Personal.</p>
     </div>
   )
 }

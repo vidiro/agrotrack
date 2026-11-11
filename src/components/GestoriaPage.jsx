@@ -167,12 +167,12 @@ function GestoriaPage({ fincas = [] }) {
         </div>
 
         {datos.sinFactura.length > 0 && (
-          <p style={{ fontSize: 13, color: '#8a6200', margin: '0 0 12px' }}>
+          <p style={{ fontSize: '0.9rem', color: '#8a6200', margin: '0 0 12px' }}>
             {datos.sinFactura.length} {datos.sinFactura.length === 1 ? 'gasto no tiene' : 'gastos no tienen'} nº de factura, empresa o CIF. Van en el paquete igualmente, pero tu gestoría te los pedirá.
           </p>
         )}
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontSize: 14 }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontSize: '0.95rem' }}>
           <input type="checkbox" checked={conFotos} onChange={e => setConFotos(e.target.checked)} style={{ width: 20, height: 20 }} />
           Incluir las fotos y PDF de las facturas
         </label>
@@ -184,7 +184,7 @@ function GestoriaPage({ fincas = [] }) {
 
       <div className="card">
         <div className="card-title"><Briefcase size={18} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Acceso para tu gestor</div>
-        <p style={{ margin: 0, fontSize: 14, color: 'var(--color-text-secondary)' }}>
+        <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--color-text-secondary)' }}>
           Por ahora la forma más segura es enviarle este paquete cada trimestre. Darle un usuario propio de solo lectura requiere preparar permisos por usuario en la base de datos; está apuntado como siguiente paso.
         </p>
       </div>

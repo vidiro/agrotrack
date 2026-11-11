@@ -11,7 +11,7 @@ function MobileHeader({ currentPage, setCurrentPage, mobileMenuOpen, setMobileMe
       <div className="flex items-center justify-between">
         <h1>
           {getIcon(page?.icon || 'Tractor', { size: 20, strokeWidth: 2 })}
-          {page?.label || 'AGROtrack'}
+          {page?.label || 'Tempero'}
         </h1>
         <div className="mobile-header-actions">
           {(!enLinea || pendientes > 0) && (

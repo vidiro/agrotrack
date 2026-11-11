@@ -48,7 +48,7 @@ export function Cabecera({ titulo, descripcion, children }) {
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
       <div style={{ minWidth: 0 }}>
         <h2 style={{ margin: 0, fontSize: '1.25rem', fontFamily: 'var(--fuente-titulo)' }}>{titulo}</h2>
-        {descripcion && <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>{descripcion}</p>}
+        {descripcion && <p style={{ margin: '4px 0 0', fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>{descripcion}</p>}
       </div>
       {children && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{children}</div>}
     </div>
@@ -61,7 +61,7 @@ export function Campo({ id, label, children, ayuda }) {
     <div className="form-group">
       <label className="form-label" htmlFor={id}>{label}</label>
       {children}
-      {ayuda && <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 4 }}>{ayuda}</div>}
+      {ayuda && <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginTop: 4 }}>{ayuda}</div>}
     </div>
   )
 }

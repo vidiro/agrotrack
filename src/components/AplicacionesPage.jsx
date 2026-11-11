@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
 import { Inbox, Pencil, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import { fetchAll } from '../utils/fetchAll'
@@ -204,7 +205,7 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
   }
 
   const handleDelete = async (id) => {
-    if (!confirm(vista === 'fertilizante' ? '¿Eliminar este abonado?' : '¿Eliminar este tratamiento?')) return
+    if (!(await confirmarBorrado(vista === 'fertilizante' ? '¿Eliminar este abonado?' : '¿Eliminar este tratamiento?'))) return
     try {
       const { error: err } = await supabase.from('aplicaciones').delete().eq('id_aplicacion', id)
       if (err) throw err
@@ -403,7 +404,7 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
                   </div>
                 </div>
                 {(ap.n > 0 || ap.p > 0 || ap.k > 0) && (
-                  <p className="text-muted" style={{ margin: '-4px 0 14px', fontSize: 14 }}>
+                  <p className="text-muted" style={{ margin: '-4px 0 14px', fontSize: '0.95rem' }}>
                     Aporta <strong>{ap.n} kg N</strong>, <strong>{ap.p} kg P₂O₅</strong> y <strong>{ap.k} kg K₂O</strong> por hectárea
                     {ap.totalN > 0 && <> ({ap.totalN} kg de N en total)</>}.
                   </p>
@@ -437,7 +438,7 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
                 {extras.map((x, i) => (
                   <div key={i} style={{ border: '1px dashed var(--color-border)', borderRadius: 12, padding: 12, marginBottom: 10 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                      <strong style={{ fontSize: 14 }}>Producto {i + 2} de la mezcla</strong>
+                      <strong style={{ fontSize: '0.95rem' }}>Producto {i + 2} de la mezcla</strong>
                       <button type="button" className="btn btn-small" onClick={() => setExtras(prev => prev.filter((_, k) => k !== i))} aria-label={`Quitar producto ${i + 2}`}><Trash2 size={14} aria-hidden="true" /> Quitar</button>
                     </div>
                     <div className="form-row">
@@ -456,12 +457,12 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
                 ))}
                 <datalist id="ap-productos">{[...new Set(aplicaciones.filter(a => !esFertilizante(a) && a.producto).map(a => a.producto))].map(n => <option key={n} value={n} />)}</datalist>
                 <button type="button" className="btn btn-small" onClick={() => setExtras(prev => [...prev, extraVacio()])}>+ Añadir otro producto a la mezcla</button>
-                <span className="text-muted" style={{ fontSize: 13, marginLeft: 10 }}>El caldo, la fecha, la parcela y el aplicador son los mismos para todos.</span>
+                <span className="text-muted" style={{ fontSize: '0.9rem', marginLeft: 10 }}>El caldo, la fecha, la parcela y el aplicador son los mismos para todos.</span>
               </div>
             )}
 
             <fieldset style={{ border: '1px solid var(--color-border)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
-              <legend style={{ fontSize: 13, fontWeight: 600, padding: '0 6px' }}>Para el cuaderno de campo</legend>
+              <legend style={{ fontSize: '0.9rem', fontWeight: 600, padding: '0 6px' }}>Para el cuaderno de campo</legend>
               <div className="form-row">
                 <div className="form-group">
                   <label className="form-label" htmlFor="ap-fecha">{abono ? 'Fecha del abonado' : 'Fecha de aplicación'}</label>
@@ -550,14 +551,14 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
                     {filteredAplicaciones.map(a => (
                       <tr key={a.id_aplicacion}>
                         <td style={{ whiteSpace: 'nowrap' }}>{fechaDe(a)}</td>
-                        <td><strong>{a.producto || '-'}</strong>{a.tipo_fertilizante && <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{a.tipo_fertilizante}</div>}</td>
+                        <td><strong>{a.producto || '-'}</strong>{a.tipo_fertilizante && <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>{a.tipo_fertilizante}</div>}</td>
                         <td>{textoNPK(a) || '-'}</td>
                         <td>{a.dosis != null ? `${a.dosis} ${a.unidad_dosis || 'kg/ha'}` : '-'}</td>
                         <td>{aportes(a).n || '-'}</td>
                         <td>{laborInfo(a.id_labor)}</td>
                         <td>
-                          <button className="btn btn-small btn-accent" onClick={() => handleEdit(a)} aria-label={`Editar abonado ${a.producto}`}><Pencil size={16} aria-hidden="true" /></button>
-                          <button className="btn btn-small btn-danger" onClick={() => handleDelete(a.id_aplicacion)} aria-label={`Eliminar abonado ${a.producto}`}><Trash2 size={16} aria-hidden="true" /></button>
+                          <button className="btn btn-small btn-accent" onClick={() => handleEdit(a)} aria-label={`Editar abonado ${a.producto}`}><Pencil size={16} aria-hidden="true" /> Editar</button>
+                          <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(a.id_aplicacion)} aria-label={`Eliminar abonado ${a.producto}`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
                         </td>
                       </tr>
                     ))}
@@ -577,8 +578,8 @@ function AplicacionesPage({ fincas, personal = [], maquinaria = [], onDataChange
                         <td>{a.carencia_dias ? <span className="badge badge-red">{a.carencia_dias} días</span> : '-'}</td>
                         <td>{laborInfo(a.id_labor)}</td>
                         <td>
-                          <button className="btn btn-small btn-accent" onClick={() => handleEdit(a)} aria-label={`Editar tratamiento ${a.producto}`}><Pencil size={16} aria-hidden="true" /></button>
-                          <button className="btn btn-small btn-danger" onClick={() => handleDelete(a.id_aplicacion)} aria-label={`Eliminar tratamiento ${a.producto}`}><Trash2 size={16} aria-hidden="true" /></button>
+                          <button className="btn btn-small btn-accent" onClick={() => handleEdit(a)} aria-label={`Editar tratamiento ${a.producto}`}><Pencil size={16} aria-hidden="true" /> Editar</button>
+                          <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(a.id_aplicacion)} aria-label={`Eliminar tratamiento ${a.producto}`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
                         </td>
                       </tr>
                     ))}

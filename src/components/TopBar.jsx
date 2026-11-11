@@ -39,16 +39,16 @@ function EstadoConexion() {
   )
 }
 
-function TopBar({ currentPage, setCurrentPage, darkMode, toggleDarkMode }) {
+function TopBar({ currentPage, setCurrentPage, darkMode, toggleDarkMode, letra }) {
   recordarPagina(currentPage)
   const actual = seccionDePagina(currentPage)
 
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <button type="button" className="marca" onClick={() => setCurrentPage('dashboard')} aria-label="AGROtrack, ir a Inicio">
+        <button type="button" className="marca" onClick={() => setCurrentPage('dashboard')} aria-label="Tempero, ir a Inicio">
           <Marca />
-          <span className="marca-nombre">AGRO<b>track</b></span>
+          <span className="marca-nombre">Tempero</span>
         </button>
 
         <nav className="topbar-nav" aria-label="Apartados">
@@ -71,6 +71,11 @@ function TopBar({ currentPage, setCurrentPage, darkMode, toggleDarkMode }) {
 
         <div className="topbar-acciones">
           <EstadoConexion />
+          {letra && (
+            <button type="button" className="icono-btn boton-letra" onClick={letra.siguiente} aria-label={`Tamaño de letra: ${letra.texto}. Tocar para cambiar`} title={`Letra: ${letra.texto}`}>
+              <span aria-hidden="true">Aa</span>
+            </button>
+          )}
           <button type="button" className="icono-btn solo-escritorio" onClick={toggleDarkMode} aria-label={darkMode ? 'Modo claro' : 'Modo oscuro'} title={darkMode ? 'Modo claro' : 'Modo oscuro'}>
             {getIcon(darkMode ? 'Sun' : 'Moon', { size: 20 })}
           </button>

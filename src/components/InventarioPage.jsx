@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
+import { eur } from '../utils/formato'
 import { Inbox, Pencil, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 
@@ -115,7 +117,7 @@ function InventarioPage({ onDataChange }) {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar este artículo?')) return
+    if (!(await confirmarBorrado('¿Eliminar este artículo?'))) return
     try {
       const { error: err } = await supabase.from('inventario').delete().eq('id_articulo', id)
       if (err) throw err
@@ -272,10 +274,10 @@ function InventarioPage({ onDataChange }) {
                         {stockActual(a)}
                       </span>
                     </td>
-                    <td>{a.precio_unitario ? `${a.precio_unitario.toFixed(2)} €` : '-'}</td>
+                    <td>{a.precio_unitario ? `${eur(a.precio_unitario)}` : '-'}</td>
                     <td>
-                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(a)} aria-label={`Editar artículo ${a.nombre_articulo}`}><Pencil size={16} aria-hidden="true" /></button>
-                      <button className="btn btn-small btn-danger" onClick={() => handleDelete(a.id_articulo)} aria-label={`Eliminar artículo ${a.nombre_articulo}`}><Trash2 size={16} aria-hidden="true" /></button>
+                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(a)} aria-label={`Editar artículo ${a.nombre_articulo}`}><Pencil size={16} aria-hidden="true" /> Editar</button>
+                      <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(a.id_articulo)} aria-label={`Eliminar artículo ${a.nombre_articulo}`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
                     </td>
                   </tr>
                 ))}

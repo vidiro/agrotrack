@@ -63,7 +63,7 @@ function UnirFincas({ fincas, onHecho, onCancelar }) {
   return (
     <div className="card" style={{ borderColor: 'var(--color-primary)' }}>
       <div className="card-title"><Merge size={18} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Unir fincas</div>
-      <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '-4px 0 12px' }}>
+      <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)', margin: '-4px 0 12px' }}>
         Marca las fincas que son en realidad una sola (por ejemplo, varias parcelas de PAJARITOS) y elige cuál queda.
         Sus labores, cosechas, gastos, inversiones y ayudas pasan a esa finca y las demás se borran. Las parcelas quedan anotadas en la finca resultante.
       </p>
@@ -78,8 +78,8 @@ function UnirFincas({ fincas, onHecho, onCancelar }) {
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', minHeight: 48, cursor: 'pointer' }}>
                 <input type="checkbox" checked={elegidas.includes(k)} onChange={() => alternar(k)} style={{ width: 20, height: 20 }} />
                 <span style={{ flex: 1 }}>
-                  <strong>{f.nombre}</strong> <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{k}</span>
-                  <span style={{ display: 'block', fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                  <strong>{f.nombre}</strong> <span style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>{k}</span>
+                  <span style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
                     {[f.termino_municipal, f.poligono && `pol. ${f.poligono}`, f.parcela && `parc. ${f.parcela}`, f.superficie_total_ha && `${f.superficie_total_ha} ha`, f.cultivo].filter(Boolean).join(' · ')}
                   </span>
                 </span>
@@ -98,7 +98,7 @@ function UnirFincas({ fincas, onHecho, onCancelar }) {
             </select>
           </div>
 
-          <div style={{ background: 'var(--color-bg)', borderRadius: 12, padding: 12, marginBottom: 12, fontSize: 14 }}>
+          <div style={{ background: 'var(--color-bg)', borderRadius: 12, padding: 12, marginBottom: 12, fontSize: '0.95rem' }}>
             <strong>Resultado:</strong> {destino.nombre} · {resultado.superficie_total_ha} ha
             {resultado.poligono && ` · pol. ${resultado.poligono}`}{resultado.parcela && ` · parc. ${resultado.parcela}`}
             <div style={{ marginTop: 6 }}>

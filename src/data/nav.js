@@ -5,8 +5,8 @@ export const PAGES = {
   // Campo
   apuntar: { icon: 'PlusCircle', label: 'Apuntar' },
   notas: { icon: 'StickyNote', label: 'Recordatorios' },
-  labores: { icon: 'ClipboardList', label: 'Labores' },
-  aplicaciones: { icon: 'SprayCan', label: 'Tratamientos' },
+  labores: { icon: 'ClipboardList', label: 'Jornadas' },
+  aplicaciones: { icon: 'SprayCan', label: 'Tratamientos y abonos' },
   cosechas: { icon: 'Grape', label: 'Cosechas' },
   // Dinero
   gastos: { icon: 'Receipt', label: 'Gastos' },
@@ -25,8 +25,8 @@ export const PAGES = {
   informes: { icon: 'BarChart3', label: 'Informes' },
   expedientes: { icon: 'FolderOpen', label: 'Ayudas' },
   vencimientos: { icon: 'CalendarClock', label: 'Vencimientos' },
-  cuaderno: { icon: 'BookOpen', label: 'Cuaderno de campo' },
-  jornadas: { icon: 'Clock', label: 'Jornadas' },
+  cuaderno: { icon: 'BookOpen', label: 'Cuaderno de explotación' },
+  jornadas: { icon: 'Clock', label: 'Horas por trabajador' },
   gestoria: { icon: 'Briefcase', label: 'Gestoría' },
   // Otros
   configuracion: { icon: 'Settings', label: 'Ajustes' },

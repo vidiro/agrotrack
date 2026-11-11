@@ -56,7 +56,8 @@ async function cargarCatalogos() {
   return cat
 }
 
-function AccionesApuntar({ modo = 'tiles', fincas, personal, maquinaria, params, onDataChange }) {
+// yo: id del operario cuando la usa un trabajador; sinCostes: no enseña dinero; solo: lista de acciones permitidas
+function AccionesApuntar({ modo = 'tiles', fincas, personal, maquinaria, params, onDataChange, yo = null, sinCostes = false, solo = null }) {
   const [abierto, setAbierto] = useState(null)
   const [menu, setMenu] = useState(false)
   const [catalogos, setCatalogos] = useState(() => catalogosSesion || leerCatalogos())
@@ -70,6 +71,7 @@ function AccionesApuntar({ modo = 'tiles', fincas, personal, maquinaria, params,
   const props = {
     fincas, personal, maquinaria, params, catalogos,
     nifTitular: catalogos.nifTitular,
+    yo, sinCostes,
     onCerrar: () => setAbierto(null),
     onGuardado: () => {
       catalogosSesion = null // por si hay un producto o empresa nuevos
@@ -82,7 +84,7 @@ function AccionesApuntar({ modo = 'tiles', fincas, personal, maquinaria, params,
     <>
       {modo === 'tiles' && (
         <div className="acciones-grid">
-          {ACCIONES.map(a => (
+          {ACCIONES.filter(a => !solo || solo.includes(a.id)).map(a => (
             <button key={a.id} type="button" className={`accion accion-${a.color}`} onClick={() => abrir(a.id)}>
               <span className="accion-icono">{getIcon(a.icono, { size: 30, strokeWidth: 2 })}</span>
               <span className="accion-texto">
@@ -105,7 +107,7 @@ function AccionesApuntar({ modo = 'tiles', fincas, personal, maquinaria, params,
                 <div className="hoja-asa" aria-hidden="true" />
                 <h2 className="hoja-titulo">¿Qué quieres apuntar?</h2>
                 <div className="acciones-grid">
-                  {ACCIONES.map(a => (
+                  {ACCIONES.filter(a => !solo || solo.includes(a.id)).map(a => (
                     <button key={a.id} type="button" className={`accion accion-${a.color}`} onClick={() => abrir(a.id)}>
                       <span className="accion-icono">{getIcon(a.icono, { size: 28, strokeWidth: 2 })}</span>
                       <span className="accion-texto">

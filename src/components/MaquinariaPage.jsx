@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
+import { eur } from '../utils/formato'
 import { Inbox, Pencil, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 
@@ -104,7 +106,7 @@ function MaquinariaPage({ maquinaria: maquinariaOrig, onDataChange }) {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar esta maquinaria? Esta acción no se puede deshacer.')) return
+    if (!(await confirmarBorrado('¿Eliminar esta maquinaria? Esta acción no se puede deshacer.'))) return
     try {
       const { error: err } = await supabase.from('maquinaria').delete().eq('id_equipo', id)
       if (err) throw err
@@ -243,11 +245,11 @@ function MaquinariaPage({ maquinaria: maquinariaOrig, onDataChange }) {
                     <td><strong>{m.id_equipo}</strong></td>
                     <td><span className="badge badge-blue">{m.tipo}</span></td>
                     <td>{m.marca_modelo || '-'}</td>
-                    <td>{m.coste_h ? `${m.coste_h.toFixed(2)} €` : '-'}</td>
+                    <td>{m.coste_h ? `${eur(m.coste_h)}` : '-'}</td>
                     <td>{m.consumo_l_h ? `${m.consumo_l_h} L` : '-'}</td>
                     <td>
-                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(m)} aria-label={`Editar maquinaria ${m.marca_modelo || m.tipo}`}><Pencil size={16} aria-hidden="true" /></button>
-                      <button className="btn btn-small btn-danger" onClick={() => handleDelete(m.id_equipo)} aria-label={`Eliminar maquinaria ${m.marca_modelo || m.tipo}`}><Trash2 size={16} aria-hidden="true" /></button>
+                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(m)} aria-label={`Editar maquinaria ${m.marca_modelo || m.tipo}`}><Pencil size={16} aria-hidden="true" /> Editar</button>
+                      <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(m.id_equipo)} aria-label={`Eliminar maquinaria ${m.marca_modelo || m.tipo}`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
                     </td>
                   </tr>
                 ))}

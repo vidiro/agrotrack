@@ -54,7 +54,7 @@ function RecordatoriosCard({ fincas, onNavigate, max = 4 }) {
     <section className="panel" aria-labelledby="titulo-recordatorios">
       <div className="panel-cabecera">
         <h2 id="titulo-recordatorios">{getIcon('StickyNote', { size: 20 })} Recordatorios</h2>
-        {total > 0 && <button type="button" className="enlace" onClick={() => onNavigate?.('notas')}>Ver {total > max ? `los ${total}` : 'todos'}</button>}
+        {total > 0 && onNavigate && <button type="button" className="enlace" onClick={() => onNavigate('notas')}>Ver {total > max ? `los ${total}` : 'todos'}</button>}
       </div>
 
       {estado === 'falta' && (

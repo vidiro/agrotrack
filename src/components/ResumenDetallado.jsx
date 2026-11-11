@@ -1,5 +1,6 @@
 // Números del mes y gráficos (antes en Inicio; ahora se abren desde «Ver números y gráficos»)
 import { useState } from 'react'
+import { eur } from '../utils/formato'
 import { gastosCorrientes } from '../utils/gastos'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from 'recharts'
 import { format, subMonths } from 'date-fns'
@@ -102,11 +103,11 @@ function ResumenDetallado({ fincas, personal, maquinaria, labores, cosechas, gas
           <div className="summary-label">Producción total</div>
         </div>
         <div className="summary-card danger">
-          <div className="summary-value">{totalGastos.toFixed(2)} €</div>
+          <div className="summary-value">{eur(totalGastos)}</div>
           <div className="summary-label">Gastos directos</div>
         </div>
         <div className="summary-card success">
-          <div className="summary-value">{totalIngresos.toFixed(2)} €</div>
+          <div className="summary-value">{eur(totalIngresos)}</div>
           <div className="summary-label">Ingresos mes</div>
         </div>
       </div>
@@ -120,24 +121,24 @@ function ResumenDetallado({ fincas, personal, maquinaria, labores, cosechas, gas
           <div style={{ textAlign: 'center', padding: 12, background: 'var(--fondo)', borderRadius: 'var(--radio-campo)' }}>
             <div style={{ fontSize: '0.75rem', color: 'var(--texto-suave)' }}>Caja</div>
             <div style={{ fontFamily: 'var(--fuente-titulo)', fontSize: '1.25rem', fontWeight: 700, color: balanceCaja >= 0 ? 'var(--exito)' : 'var(--error)' }}>
-              {balanceCaja >= 0 ? '+' : '−'}{Math.abs(balanceCaja).toFixed(0)} €
+              {balanceCaja >= 0 ? '+' : '−'}{eur(Math.abs(balanceCaja), 0)}
             </div>
           </div>
           <div style={{ textAlign: 'center', padding: 12, background: 'var(--fondo)', borderRadius: 'var(--radio-campo)' }}>
             <div style={{ fontSize: '0.75rem', color: 'var(--texto-suave)' }}>Sin salarios</div>
             <div style={{ fontFamily: 'var(--fuente-titulo)', fontSize: '1.25rem', fontWeight: 700, color: balanceSinSalarios >= 0 ? 'var(--exito)' : 'var(--error)' }}>
-              {balanceSinSalarios >= 0 ? '+' : '−'}{Math.abs(balanceSinSalarios).toFixed(0)} €
+              {balanceSinSalarios >= 0 ? '+' : '−'}{eur(Math.abs(balanceSinSalarios), 0)}
             </div>
           </div>
           <div style={{ textAlign: 'center', padding: 12, background: 'var(--fondo)', borderRadius: 'var(--radio-campo)' }}>
             <div style={{ fontSize: '0.75rem', color: 'var(--texto-suave)' }}>Contable</div>
             <div style={{ fontFamily: 'var(--fuente-titulo)', fontSize: '1.25rem', fontWeight: 700, color: balanceContable >= 0 ? 'var(--exito)' : 'var(--error)' }}>
-              {balanceContable >= 0 ? '+' : '−'}{Math.abs(balanceContable).toFixed(0)} €
+              {balanceContable >= 0 ? '+' : '−'}{eur(Math.abs(balanceContable), 0)}
             </div>
           </div>
         </div>
-        <div style={{ fontSize: '0.8rem', color: 'var(--texto-suave)', borderTop: '1px solid var(--borde)', paddingTop: 12, marginTop: 12 }}>
-          Ingresos: <strong>{totalIngresos.toFixed(2)} €</strong> · Gastos directos: <strong>{totalGastos.toFixed(2)} €</strong> · Costes labores: <strong>{totalCostesLabores.toFixed(2)} €</strong>
+        <div style={{ fontSize: '0.875rem', color: 'var(--texto-suave)', borderTop: '1px solid var(--borde)', paddingTop: 12, marginTop: 12 }}>
+          Ingresos: <strong>{eur(totalIngresos)}</strong> · Gastos directos: <strong>{eur(totalGastos)}</strong> · Costes labores: <strong>{eur(totalCostesLabores)}</strong>
         </div>
       </div>
 
@@ -151,7 +152,7 @@ function ResumenDetallado({ fincas, personal, maquinaria, labores, cosechas, gas
               <BarChart data={datosGraficoGastos} layout="vertical" margin={{ right: 60 }}>
                 <XAxis type="number" hide />
                 <YAxis type="category" dataKey="nombre" width={80} fontSize={12} tick={{ fill: 'var(--tinta)' }} />
-                <Tooltip formatter={(v) => v.toFixed(2) + ' €'} />
+                <Tooltip formatter={(v) => eur(v)} />
                 <Bar dataKey="valor" radius={[0, 4, 4, 0]}>
                   {datosGraficoGastos.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={[verdeCampo, trigo, rojo, '#2980b9', vina, olivar, '#e67e22', '#16a085'][index % 8]} />
@@ -198,7 +199,7 @@ function ResumenDetallado({ fincas, personal, maquinaria, labores, cosechas, gas
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="año" fontSize={12} />
                 <YAxis fontSize={12} />
-                <Tooltip formatter={(v) => v.toFixed(2) + ' €'} />
+                <Tooltip formatter={(v) => eur(v)} />
                 <Bar dataKey="ingresos" fill={verdeCampo} name="Ingresos (€)" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="gastos" fill={rojo} name="Gastos (€)" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -226,13 +227,13 @@ function ResumenDetallado({ fincas, personal, maquinaria, labores, cosechas, gas
               <tr><td>Producción</td><td><strong>{totalProduccion.toFixed(0)} kg</strong></td></tr>
               {totalKilogrados > 0 && <tr><td>Kilogrados (viña)</td><td><strong>{totalKilogrados.toFixed(0)} kg°</strong></td></tr>}
               {totalAceite > 0 && <tr><td>Aceite potencial</td><td><strong>{totalAceite.toFixed(0)} kg</strong></td></tr>}
-              <tr><td>Costes labores</td><td><strong>{totalCostesLabores.toFixed(2)} €</strong></td></tr>
-              <tr><td>Gastos manuales</td><td><strong>{totalGastos.toFixed(2)} €</strong></td></tr>
-              <tr><td>Ingresos</td><td><strong style={{ color: 'var(--exito)' }}>{totalIngresos.toFixed(2)} €</strong></td></tr>
+              <tr><td>Costes labores</td><td><strong>{eur(totalCostesLabores)}</strong></td></tr>
+              <tr><td>Gastos manuales</td><td><strong>{eur(totalGastos)}</strong></td></tr>
+              <tr><td>Ingresos</td><td><strong style={{ color: 'var(--exito)' }}>{eur(totalIngresos)}</strong></td></tr>
               <tr style={{ background: balanceContable >= 0 ? 'var(--exito-fondo)' : 'var(--error-fondo)' }}>
                 <td><strong>{balanceContable >= 0 ? 'Superávit' : 'Déficit'} (contable)</strong></td>
                 <td><strong style={{ color: balanceContable >= 0 ? 'var(--exito)' : 'var(--error)' }}>
-                  {balanceContable >= 0 ? '+' : '−'}{Math.abs(balanceContable).toFixed(2)} €
+                  {balanceContable >= 0 ? '+' : '−'}{eur(Math.abs(balanceContable))}
                 </strong></td>
               </tr>
             </tbody>

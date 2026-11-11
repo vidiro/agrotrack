@@ -30,7 +30,7 @@ function AvisoInstalar() {
   return (
     <div className="alert alert-info" role="status" style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
       <div style={{ flex: 1 }}>
-        <strong>Instala AGROtrack en el iPhone</strong>
+        <strong>Instala Tempero en el iPhone</strong>
         <div style={{ marginTop: 4 }}>
           Toca <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba) y luego <strong>«Añadir a pantalla de inicio»</strong>.
           Así se abre como una app y puedes apuntar en el campo aunque no haya cobertura.

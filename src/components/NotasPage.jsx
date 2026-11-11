@@ -1,5 +1,6 @@
 // Recordatorios apuntados en el campo (con foto, finca y fecha)
 import { useEffect, useState } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
 import { supabase } from '../data/supabaseClient'
 import { fetchAll, isMissingTable } from '../utils/fetchAll'
 import { abrirAdjunto, borrarAdjunto } from '../utils/adjuntos'
@@ -41,7 +42,7 @@ function NotasPage({ fincas, onNavigate }) {
   }
 
   const borrar = async (n) => {
-    if (!window.confirm('¿Borrar este recordatorio?')) return
+    if (!(await confirmarBorrado('¿Borrar este recordatorio?'))) return
     const { error: err } = await supabase.from('notas_campo').delete().eq('id', n.id)
     if (err) { setError(err.message); return }
     if (n.foto_path) borrarAdjunto(n.foto_path).catch(() => {})

@@ -87,7 +87,7 @@ function CuadernoPage({ fincas = [], personal = [], maquinaria = [], destinos = 
         <button type="button" className="btn btn-primary" onClick={pdf} disabled={generando}><FileDown size={16} aria-hidden="true" /> {generando ? 'Generando…' : 'Cuaderno completo (PDF)'}</button>
       </Cabecera>
 
-      <div className="alert alert-info" role="note" style={{ fontSize: 14 }}>
+      <div className="alert alert-info" role="note" style={{ fontSize: '0.95rem' }}>
         <span>
           <strong>Plazos:</strong> cada tratamiento se anota antes de que pase <b>un mes</b> (RD 1311/2012, art. 16) y cada abonado nitrogenado en <b>15 días</b>.
           {' '}En papel solo vale <b>hasta el 31 de diciembre de 2026</b>: después el registro de tratamientos debe ser electrónico en la aplicación oficial.
@@ -160,8 +160,8 @@ function CuadernoPage({ fincas = [], personal = [], maquinaria = [], destinos = 
                   {cuaderno.tratamientos.map(t => (
                     <tr key={t.id}>
                       <td style={{ whiteSpace: 'nowrap' }}>{fechaES(t.fecha)}</td>
-                      <td style={{ fontSize: 13 }}>{t.parcelas.join(', ') || <span style={{ color: 'var(--error)' }}>Falta</span>}<div className="text-muted" style={{ fontSize: 12 }}>{t.nombresFincas}</div></td>
-                      <td>{t.producto}{t.observaciones.includes('mezcla') && <div className="text-muted" style={{ fontSize: 12 }}>{t.observaciones}</div>}</td>
+                      <td style={{ fontSize: '0.9rem' }}>{t.parcelas.join(', ') || <span style={{ color: 'var(--error)' }}>Falta</span>}<div className="text-muted" style={{ fontSize: '0.875rem' }}>{t.nombresFincas}</div></td>
+                      <td>{t.producto}{t.observaciones.includes('mezcla') && <div className="text-muted" style={{ fontSize: '0.875rem' }}>{t.observaciones}</div>}</td>
                       <td style={{ color: t.registro ? undefined : 'var(--error)' }}>{t.registro || 'Falta'}</td>
                       <td style={{ color: t.dosis ? undefined : 'var(--error)' }}>{t.dosis || 'Falta'}</td>
                       <td style={{ color: t.problema ? undefined : 'var(--error)' }}>{t.problema || 'Falta'}</td>
@@ -197,7 +197,7 @@ function CuadernoPage({ fincas = [], personal = [], maquinaria = [], destinos = 
                   {cuaderno.fertilizacion.map(x => (
                     <tr key={x.id}>
                       <td style={{ whiteSpace: 'nowrap' }}>{fechaES(x.fecha)}</td>
-                      <td style={{ fontSize: 13 }}>{x.parcelas.join(', ')}<div className="text-muted" style={{ fontSize: 12 }}>{x.nombresFincas}</div></td>
+                      <td style={{ fontSize: '0.9rem' }}>{x.parcelas.join(', ')}<div className="text-muted" style={{ fontSize: '0.875rem' }}>{x.nombresFincas}</div></td>
                       <td>{x.tipoAbono}</td>
                       <td style={{ color: x.riqueza ? undefined : 'var(--error)' }}>{x.riqueza || 'Falta'}</td>
                       <td>{x.dosisProducto}</td>
@@ -238,7 +238,7 @@ function CuadernoPage({ fincas = [], personal = [], maquinaria = [], destinos = 
                       <td>{c.producto}</td>
                       <td>{Math.round(c.kg).toLocaleString('es-ES')}</td>
                       <td>{c.parcela ?? '—'}</td>
-                      <td>{c.cliente || '—'}{c.cliente && !c.clienteNif && <div className="text-muted" style={{ fontSize: 12 }}>Falta su NIF (Datos fijos)</div>}</td>
+                      <td>{c.cliente || '—'}{c.cliente && !c.clienteNif && <div className="text-muted" style={{ fontSize: '0.875rem' }}>Falta su NIF (Datos fijos)</div>}</td>
                       <td><input className="form-input" style={{ minHeight: 40, padding: '6px 8px', width: 130 }} defaultValue={c.albaran} aria-label="Nº de albarán" onBlur={e => { if (e.target.value !== c.albaran) actualizar('cosechas', 'id_cosecha', c.id, { num_albaran: e.target.value || null }) }} /></td>
                       <td><input className="form-input" style={{ minHeight: 40, padding: '6px 8px', width: 100 }} defaultValue={c.lote} aria-label="Nº de lote" onBlur={e => { if (e.target.value !== c.lote) actualizar('cosechas', 'id_cosecha', c.id, { num_lote: e.target.value || null }) }} /></td>
                     </tr>

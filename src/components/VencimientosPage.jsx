@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
 import { CheckCircle2, Paperclip, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import { fetchAll, isMissingTable } from '../utils/fetchAll'
@@ -105,7 +106,7 @@ function VencimientosPage({ maquinaria = [], personal = [] }) {
   }
 
   const borrar = async (v) => {
-    if (!confirm(`¿Borrar «${v.descripcion}»?`)) return
+    if (!(await confirmarBorrado(`¿Borrar «${v.descripcion}»?`))) return
     const { error: err } = await supabase.from('vencimientos').delete().eq('id', v.id)
     if (err) setError(err.message)
     else cargar()
@@ -187,7 +188,7 @@ function VencimientosPage({ maquinaria = [], personal = [] }) {
       <div className="card">
         <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <span>Próximos ({visibles.length})</span>
-          <label style={{ fontSize: 13, fontWeight: 400, display: 'flex', gap: 6, alignItems: 'center', fontFamily: 'var(--fuente-ui)' }}>
+          <label style={{ fontSize: '0.9rem', fontWeight: 400, display: 'flex', gap: 6, alignItems: 'center', fontFamily: 'var(--fuente-ui)' }}>
             <input type="checkbox" checked={verHechos} onChange={e => setVerHechos(e.target.checked)} /> Ver renovados
           </label>
         </div>
@@ -205,7 +206,7 @@ function VencimientosPage({ maquinaria = [], personal = [] }) {
                     <tr key={v.id} style={v.hecho ? { opacity: 0.6 } : undefined}>
                       <td>
                         <strong>{v.descripcion}</strong>
-                        {extra && <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{extra}</div>}
+                        {extra && <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>{extra}</div>}
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>{fechaES(v.fecha)}</td>
                       <td style={{ color: est.color, fontWeight: 600, whiteSpace: 'nowrap' }}>{est.texto}</td>
@@ -227,7 +228,7 @@ function VencimientosPage({ maquinaria = [], personal = [] }) {
       {lista.length === 0 && !faltaTabla && (
         <div className="card">
           <div className="card-title"><CheckCircle2 size={18} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Sugerencias para empezar</div>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.8 }}>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.95rem', lineHeight: 1.8 }}>
             <li>ITV de cada tractor y remolque.</li>
             <li>Inspección del equipo de tratamientos (pulverizador/atomizador).</li>
             <li>Carné de aplicador de fitosanitarios de cada persona que trate.</li>

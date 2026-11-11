@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
+import { eur } from '../utils/formato'
 import { Inbox, Pencil, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import { fetchAll } from '../utils/fetchAll'
@@ -120,7 +122,7 @@ function IngresosPage({ fincas, params, onDataChange }) {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar este ingreso?')) return
+    if (!(await confirmarBorrado('¿Eliminar este ingreso?'))) return
     try {
       const { error: err } = await supabase.from('ingresos').delete().eq('id_ingreso', id)
       if (err) throw err
@@ -175,7 +177,7 @@ function IngresosPage({ fincas, params, onDataChange }) {
           <div className="summary-label">Ingresos este mes</div>
         </div>
         <div className="summary-card success">
-          <div className="summary-value">{totalMes.toFixed(2)} €</div>
+          <div className="summary-value">{eur(totalMes)}</div>
           <div className="summary-label">Total este mes</div>
         </div>
       </div>
@@ -261,7 +263,7 @@ function IngresosPage({ fincas, params, onDataChange }) {
                   })}
                 </select>
                 {cosechas.filter(c => c.kg).length === 0 && (
-                  <div style={{ fontSize: 12, color: 'var(--color-warning)', marginTop: 4 }}>
+                  <div style={{ fontSize: '0.875rem', color: 'var(--color-warning)', marginTop: 4 }}>
                     No hay cosechas registradas con producción
                   </div>
                 )}
@@ -317,10 +319,10 @@ function IngresosPage({ fincas, params, onDataChange }) {
                     </td>
                     <td>{i.concepto || '-'}</td>
                     <td>{i.origen === 'Cosecha' && i.id_cosecha ? getCosechaInfo(i.id_cosecha) : '-'}</td>
-                    <td><strong style={{ color: 'var(--color-success)' }}>{i.cantidad ? `${i.cantidad.toFixed(2)} €` : '-'}</strong></td>
+                    <td><strong style={{ color: 'var(--color-success)' }}>{i.cantidad ? `${eur(i.cantidad)}` : '-'}</strong></td>
                     <td>
-                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(i)} aria-label={`Editar ingreso ${i.concepto || i.origen}`}><Pencil size={16} aria-hidden="true" /></button>
-                      <button className="btn btn-small btn-danger" onClick={() => handleDelete(i.id_ingreso)} aria-label={`Eliminar ingreso ${i.concepto || i.origen}`}><Trash2 size={16} aria-hidden="true" /></button>
+                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(i)} aria-label={`Editar ingreso ${i.concepto || i.origen}`}><Pencil size={16} aria-hidden="true" /> Editar</button>
+                      <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(i.id_ingreso)} aria-label={`Eliminar ingreso ${i.concepto || i.origen}`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
                     </td>
                   </tr>
                 ))}

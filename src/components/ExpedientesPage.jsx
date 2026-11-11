@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
 import { ArrowLeft, Download, Paperclip, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import { fetchAll, isMissingTable } from '../utils/fetchAll'
@@ -111,7 +112,7 @@ function ExpedientesPage({ fincas = [] }) {
   }
 
   const borrarExpediente = async (x) => {
-    if (!confirm(`¿Borrar la ayuda «${x.nombre}»? Las facturas no se borran.`)) return
+    if (!(await confirmarBorrado(`¿Borrar la ayuda «${x.nombre}»? Las facturas no se borran.`))) return
     const { error: err } = await supabase.from('expedientes').delete().eq('id', x.id)
     if (err) return fallo(err)
     setAbierto(null)
@@ -241,7 +242,7 @@ function ExpedientesPage({ fincas = [] }) {
         {/* CHECKLIST */}
         <div className="card">
           <div className="card-title">Documentación</div>
-          <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: '-4px 0 8px' }}>
+          <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', margin: '-4px 0 8px' }}>
             Lista de partida orientativa: compárala con las bases de la convocatoria y añade o quita lo que haga falta.
           </p>
           <ul className="checklist">
@@ -279,8 +280,8 @@ function ExpedientesPage({ fincas = [] }) {
                   {fras.map(g => (
                     <tr key={g.id_gasto}>
                       <td style={{ whiteSpace: 'nowrap' }}>{fechaES(g.fecha)}</td>
-                      <td>{g.num_factura || <span style={{ color: 'var(--color-danger)' }}>Sin nº</span>}<div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{g.concepto}</div></td>
-                      <td>{g.proveedor || '—'}<div style={{ fontSize: 11, color: g.nif_proveedor ? 'var(--color-text-secondary)' : 'var(--color-danger)' }}>{g.nif_proveedor || 'Sin CIF'}</div></td>
+                      <td>{g.num_factura || <span style={{ color: 'var(--color-danger)' }}>Sin nº</span>}<div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>{g.concepto}</div></td>
+                      <td>{g.proveedor || '—'}<div style={{ fontSize: '0.875rem', color: g.nif_proveedor ? 'var(--color-text-secondary)' : 'var(--color-danger)' }}>{g.nif_proveedor || 'Sin CIF'}</div></td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><strong>{eur(g.importe)}</strong></td>
                       <td>
                         {g.adjunto_path
@@ -306,9 +307,9 @@ function ExpedientesPage({ fincas = [] }) {
             <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0' }}>
               {disponibles.map(g => (
                 <li key={g.id_gasto} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--color-border)' }}>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 14 }}>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: '0.95rem' }}>
                     {fechaES(g.fecha)} · {g.num_factura ? `Fra. ${g.num_factura} · ` : ''}{g.proveedor || g.concepto || 'Gasto'}
-                    <span style={{ display: 'block', fontSize: 11, color: 'var(--color-text-secondary)' }}>{g.concepto} · {nombreFinca(g.id_finca)}</span>
+                    <span style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>{g.concepto} · {nombreFinca(g.id_finca)}</span>
                   </span>
                   <strong style={{ whiteSpace: 'nowrap' }}>{eur(g.importe)}</strong>
                   <button type="button" className="btn btn-small btn-primary" onClick={() => vincular(g)} aria-label={`Añadir ${g.num_factura || g.concepto || 'gasto'} a la ayuda`}><Plus size={16} aria-hidden="true" /></button>
@@ -393,8 +394,8 @@ function ExpedientesPage({ fincas = [] }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                   <button type="button" onClick={() => setAbierto(x.id)} style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', flex: 1, minWidth: 200, font: 'inherit', color: 'inherit' }}>
                     <div style={{ fontFamily: 'var(--fuente-titulo)', fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-primary)' }}>{x.nombre}</div>
-                    <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{[x.organismo, x.estado, x.fecha_limite ? `límite ${fechaES(x.fecha_limite)}${quedan != null && quedan >= 0 ? ` (${quedan} días)` : ''}` : null].filter(Boolean).join(' · ')}</div>
-                    <div style={{ fontSize: 13, marginTop: 6 }}>{hechos}/{reqs.length} documentos · {fras.length} facturas · {eur(fras.reduce((s, g) => s + (parseFloat(g.importe) || 0), 0))}</div>
+                    <div style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>{[x.organismo, x.estado, x.fecha_limite ? `límite ${fechaES(x.fecha_limite)}${quedan != null && quedan >= 0 ? ` (${quedan} días)` : ''}` : null].filter(Boolean).join(' · ')}</div>
+                    <div style={{ fontSize: '0.9rem', marginTop: 6 }}>{hechos}/{reqs.length} documentos · {fras.length} facturas · {eur(fras.reduce((s, g) => s + (parseFloat(g.importe) || 0), 0))}</div>
                     <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: 'var(--color-bg)', marginTop: 8, overflow: 'hidden' }}>
                       <div style={{ width: `${reqs.length ? (hechos / reqs.length) * 100 : 0}%`, height: '100%', background: 'var(--color-primary)' }} />
                     </div>

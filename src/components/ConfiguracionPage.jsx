@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
+import AccesoTrabajadores from './AccesoTrabajadores'
+import { eur } from '../utils/formato'
 import { Inbox } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import AjustesExtra from './AjustesExtra'
 import CampanasAnio from './CampanasAnio'
 
-function ConfiguracionPage({ params: paramsOrig, onDataChange, userEmail, onLogout, modoCampo, toggleModoCampo, darkMode, toggleDarkMode }) {
+function ConfiguracionPage({ params: paramsOrig, onDataChange, userEmail, onLogout, modoCampo, toggleModoCampo, darkMode, toggleDarkMode, personal = [] }) {
   const [params, setParams] = useState(paramsOrig)
   const [loading, setLoading] = useState(true)
   const [success, setSuccess] = useState('')
@@ -83,6 +85,7 @@ function ConfiguracionPage({ params: paramsOrig, onDataChange, userEmail, onLogo
       </div>
 
       <AjustesExtra modoCampo={modoCampo} toggleModoCampo={toggleModoCampo} darkMode={darkMode} toggleDarkMode={toggleDarkMode} />
+      <AccesoTrabajadores personal={personal} />
 
       <div className="card">
         <div className="card-title"> Parámetros de configuración</div>
@@ -164,7 +167,7 @@ function ConfiguracionPage({ params: paramsOrig, onDataChange, userEmail, onLogo
                           {precioParams.map(p => (
                             <tr key={p.clave}>
                               <td><strong>{etiquetas[p.clave] || p.clave.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</strong></td>
-                              <td><code>{parseFloat(p.valor).toFixed(2)} €</code></td>
+                              <td><code>{eur(parseFloat(p.valor))}</code></td>
                               <td>
                                 {editingParam === p.clave ? (
                                   <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -262,7 +265,7 @@ function ConfiguracionPage({ params: paramsOrig, onDataChange, userEmail, onLogo
                     </select>
                   </div>
                 </div>
-                <div style={{ marginTop: 8, fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                <div style={{ marginTop: 8, fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
                    Ejemplo: 15 sept → la campaña 2025 va del 15 sept 2024 al 14 sept 2025
                 </div>
               </div>
@@ -285,7 +288,7 @@ function ConfiguracionPage({ params: paramsOrig, onDataChange, userEmail, onLogo
         <div className="table-container">
           <table className="data-table">
             <tbody>
-              <tr><td><strong>Nombre</strong></td><td>AGROtrack</td></tr>
+              <tr><td><strong>Nombre</strong></td><td>Tempero</td></tr>
               <tr><td><strong>Versión</strong></td><td>1.8.0</td></tr>
               <tr><td><strong>Tecnología</strong></td><td>React + Vite + Supabase</td></tr>
               <tr><td><strong>Soporte</strong></td><td>iPhone (Safari), iPad, Ordenador</td></tr>
@@ -311,7 +314,7 @@ function ConfiguracionPage({ params: paramsOrig, onDataChange, userEmail, onLogo
           <li>Abre la app en Safari (no Chrome ni Firefox)</li>
           <li>Toca el botón <strong>Compartir</strong> (cuadrado con flecha ↑)</li>
           <li>Selecciona <strong>"Añadir a la pantalla de inicio"</strong></li>
-          <li>Ponle nombre <strong>"AGROtrack"</strong></li>
+          <li>Ponle nombre <strong>"Tempero"</strong></li>
           <li>Toca <strong>"Añadir"</strong></li>
           <li>¡Ahora tienes un icono en tu pantalla como una app normal!</li>
         </ol>

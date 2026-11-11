@@ -1,6 +1,6 @@
 {
-  "name": "AGROtrack",
-  "short_name": "AGROtrack",
+  "name": "Tempero",
+  "short_name": "Tempero",
   "description": "El campo y sus papeles en el móvil: jornadas, tratamientos, facturas y ayudas. Funciona sin cobertura.",
   "start_url": "/",
   "display": "standalone",

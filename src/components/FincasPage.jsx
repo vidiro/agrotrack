@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
 import { Inbox, Map as MapIcon, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import UnirFincas from './UnirFincas'
@@ -173,7 +174,7 @@ function FincasPage({ fincas: fincasOrig, onDataChange, onNavigate }) {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar esta finca? Esta acción no se puede deshacer.')) return
+    if (!(await confirmarBorrado('¿Eliminar esta finca? Esta acción no se puede deshacer.'))) return
     try {
       const { error: err } = await supabase.from('fincas').delete().eq('id_finca', id)
       if (err) throw err
@@ -358,19 +359,19 @@ function FincasPage({ fincas: fincasOrig, onDataChange, onNavigate }) {
           filteredFincas.map(f => (
             <div key={f.id_finca} className="finca-card">
               <div className="finca-card-header">
-                <span className="finca-card-id">{f.id_finca}</span>
+                <span />
                 <span className={`badge badge-${getCultivoBadge(f.cultivo)}`}>
                   {f.cultivo || 'Sin cultivo'}
                 </span>
               </div>
               <h3 className="finca-card-name">{f.nombre}</h3>
               <div className="finca-card-info">
-                {f.termino_municipal && <div className="info-row"> {f.termino_municipal}</div>}
-                {f.superficie_total_ha && <div className="info-row">{f.superficie_total_ha} ha</div>}
-                {f.tipo_suelo && <div className="info-row"> {f.tipo_suelo}</div>}
-                {f.variedad && <div className="info-row"> {f.variedad}</div>}
-                {f.ano_plantacion && <div className="info-row">{f.ano_plantacion}</div>}
-                {f.poligono && <div className="info-row">{f.poligono} {f.parcela}</div>}
+                {f.termino_municipal && <div className="info-row"><span className="info-etiqueta">Municipio</span> {f.termino_municipal}</div>}
+                {f.superficie_total_ha && <div className="info-row"><span className="info-etiqueta">Superficie</span> {String(f.superficie_total_ha).replace('.', ',')} ha</div>}
+                {f.variedad && <div className="info-row"><span className="info-etiqueta">Variedad</span> {f.variedad}</div>}
+                {f.ano_plantacion && <div className="info-row"><span className="info-etiqueta">Plantada en</span> {f.ano_plantacion}</div>}
+                {f.tipo_suelo && <div className="info-row"><span className="info-etiqueta">Suelo</span> {f.tipo_suelo}</div>}
+                {f.poligono && <div className="info-row"><span className="info-etiqueta">Polígono</span> {f.poligono}{f.parcela && <> <span className="info-etiqueta" style={{ marginLeft: 10 }}>Parcela</span> {f.parcela}</>}</div>}
               </div>
               {f.notas && <p className="finca-card-notes">{f.notas}</p>}
               <div className="finca-card-actions">
@@ -381,7 +382,7 @@ function FincasPage({ fincas: fincasOrig, onDataChange, onNavigate }) {
                   </button>
                 )}
                 <button className="btn btn-small btn-accent" onClick={() => handleEdit(f)} aria-label={`Editar finca ${f.nombre}`}>Editar</button>
-                <button className="btn btn-small btn-danger" onClick={() => handleDelete(f.id_finca)} aria-label={`Eliminar finca ${f.nombre}`}><Trash2 size={16} aria-hidden="true" /></button>
+                <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(f.id_finca)} aria-label={`Eliminar finca ${f.nombre}`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
               </div>
             </div>
           ))

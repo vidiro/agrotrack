@@ -31,7 +31,7 @@ export async function descargarCopiaSeguridad(onProgreso) {
     zip.file(`excel/${t}.csv`, aCSV(data))
   }
   zip.file('LEEME.txt', [
-    `Copia de seguridad de AGROtrack · ${new Date().toLocaleString('es-ES')}`,
+    `Copia de seguridad de Tempero · ${new Date().toLocaleString('es-ES')}`,
     '',
     'json/: datos completos (para restaurar).',
     'excel/: las mismas tablas en CSV para abrir con Excel.',
@@ -42,6 +42,6 @@ export async function descargarCopiaSeguridad(onProgreso) {
   onProgreso?.('Comprimiendo…')
   const blob = await zip.generateAsync({ type: 'blob' })
   const d = new Date()
-  descargarBlob(blob, `AGROtrack_copia_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.zip`)
+  descargarBlob(blob, `Tempero_copia_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.zip`)
   return resumen
 }

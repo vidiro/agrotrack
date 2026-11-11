@@ -12,9 +12,11 @@ const PASOS = ['fecha', 'fincas', 'trabajo', 'peones', 'maquina', 'resumen']
 
 export const nombreEquipo = (m) => [m.tipo, m.marca_modelo].filter(Boolean).join(' · ') || String(m.id_equipo)
 
-function estadoInicial() {
+function estadoInicial(yo) {
   const rec = leerRecientes()
   const horas = rec.horasJornada || 8
+  // Un trabajador solo apunta sus propias horas
+  if (yo) return { fecha: hoy(), fincas: [], tipo: rec.ultimoTrabajo || '', otroTipo: '', peones: { [String(yo)]: horas }, horasPorDefecto: horas, maquinas: {}, gasoil: true, notas: '' }
   return {
     fecha: hoy(),
     fincas: [],
@@ -28,9 +30,10 @@ function estadoInicial() {
   }
 }
 
-function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuardado }) {
+// yo: id del operario cuando la usa un trabajador (solo sus horas). sinCostes: no enseña dinero.
+function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuardado, yo = null, sinCostes = false }) {
   const [paso, setPaso] = useState(0)
-  const [d, setD] = useState(estadoInicial)
+  const [d, setD] = useState(() => estadoInicial(yo))
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const [hecho, setHecho] = useState(null)
@@ -71,6 +74,21 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
   const ctx = { personal, maquinaria, precioGasoil }
   const costes = costesSecciones(secciones(), ctx)
 
+  // Última jornada apuntada en este móvil: se puede repetir con un toque (solo se revisa el resumen)
+  const ultima = (() => {
+    const u = rec.ultimaJornada
+    if (!u || !u.fincas?.length) return null
+    const fs = u.fincas.filter(id => fincas.some(f => String(f.id_finca) === String(id)))
+    if (!fs.length) return null
+    const peones = yo ? { [String(yo)]: Object.values(u.peones || {})[0] ?? u.horasPorDefecto ?? 8 } : (u.peones || {})
+    const trabajo = u.tipo === 'Otros' && u.otroTipo ? u.otroTipo : u.tipo
+    return { ...u, fincas: fs, peones, texto: [trabajo, fs.map(id => nombreFinca(fincas, id)).join(', ')].filter(Boolean).join(' · ') }
+  })()
+  const repetir = () => {
+    setD(prev => ({ ...prev, fincas: ultima.fincas.map(String), tipo: ultima.tipo || '', otroTipo: ultima.otroTipo || '', peones: ultima.peones, maquinas: ultima.maquinas || {}, gasoil: ultima.gasoil !== false, horasPorDefecto: ultima.horasPorDefecto || prev.horasPorDefecto }))
+    setPaso(PASOS.length - 1)
+  }
+
   const puedeSeguir = {
     fecha: !!d.fecha,
     fincas: d.fincas.length > 0,
@@ -93,6 +111,8 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
       recordar('ultimoTrabajo', d.tipo)
       recordar('ultimoEquipo', idsPeones)
       recordar('horasJornada', d.horasPorDefecto)
+      // Para «Repetir la última jornada»
+      recordar('ultimaJornada', { fincas: d.fincas, tipo: d.tipo, otroTipo: d.otroTipo, peones: Object.fromEntries(idsPeones.map(id => [id, d.peones[id]])), maquinas: Object.fromEntries(idsMaquinas.map(id => [id, d.maquinas[id]])), gasoil: d.gasoil, horasPorDefecto: d.horasPorDefecto })
       setHecho({ encolado })
       onGuardado?.()
     } catch (err) {
@@ -108,7 +128,7 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
         <PantallaHecho
           encolado={hecho.encolado}
           texto={`Jornada del ${fechaLarga(d.fecha)} guardada.`}
-          onOtra={() => { setD(estadoInicial()); setPaso(0); setHecho(null) }}
+          onOtra={() => { setD(estadoInicial(yo)); setPaso(0); setHecho(null) }}
           onCerrar={onCerrar}
         />
       </Asistente>
@@ -134,6 +154,14 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
         <>
           <h3 className="asistente-pregunta">¿Qué día?</h3>
           <SelectorFecha valor={d.fecha} onChange={v => set({ fecha: v })} onRapido={() => setTimeout(() => setPaso(1), 150)} />
+          {ultima && (
+            <button type="button" className="accion accion-verde repetir-jornada" onClick={repetir}>
+              <span className="accion-texto">
+                <strong>Repetir la última jornada</strong>
+                <span>{ultima.texto}</span>
+              </span>
+            </button>
+          )}
         </>
       )}
 
@@ -162,6 +190,14 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
 
       {PASOS[paso] === 'peones' && (
         <>
+          {yo ? (
+            <>
+              <h3 className="asistente-pregunta">¿Cuántas horas has trabajado?</h3>
+              <Stepper etiqueta="Horas trabajadas" valor={d.peones[String(yo)] ?? d.horasPorDefecto} onChange={v => set({ horasPorDefecto: v, peones: { [String(yo)]: v } })} />
+              <p className="text-muted" style={{ marginTop: 12 }}>Toca − o + para cambiar de media en media hora.</p>
+            </>
+          ) : (
+            <>
           <h3 className="asistente-pregunta">¿Quién ha trabajado?</h3>
           <div className="asistente-sub" style={{ marginTop: 0 }}>Horas por persona</div>
           <Stepper valor={d.horasPorDefecto} onChange={v => {
@@ -195,6 +231,8 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
           })}
           {d.fincas.length > 1 && idsPeones.length > 0 && (
             <p className="text-muted text-sm" style={{ marginTop: 10 }}>Las horas se reparten a partes iguales entre las {d.fincas.length} fincas.</p>
+          )}
+            </>
           )}
         </>
       )}
@@ -247,7 +285,7 @@ function JornadaWizard({ fincas, personal, maquinaria, params, onCerrar, onGuard
             ['Trabajo', tipoFinal],
             ['Personas', idsPeones.length ? idsPeones.map(id => `${personal.find(p => String(p.id_operario) === id)?.nombre || id} (${d.peones[id]} h)`).join(', ') : 'Nadie'],
             [idsMaquinas.length > 1 ? 'Máquinas' : 'Máquina', idsMaquinas.length ? idsMaquinas.map(id => `${nombreEquipo(maquinaria.find(m => String(m.id_equipo) === id) || { id_equipo: id })} (${d.maquinas[id]} h)`).join(', ') : 'No'],
-            ['Coste', eur(costes.total)],
+            ...(sinCostes ? [] : [['Coste', eur(costes.total)]]),
           ]} />
           <div className="asistente-sub">Nota (opcional)</div>
           <textarea className="form-input" rows={2} style={{ fontSize: '1rem' }} placeholder="Puedes dictar con el micrófono del teclado" value={d.notas} onChange={e => set({ notas: e.target.value })} aria-label="Nota" />

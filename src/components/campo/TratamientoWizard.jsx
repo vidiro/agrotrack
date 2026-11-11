@@ -24,9 +24,15 @@ function estadoInicial() {
 
 const campoGrande = { minHeight: 52, fontSize: '1rem' }
 
-function TratamientoWizard({ fincas, personal, maquinaria, params, catalogos, onCerrar, onGuardado, onAbono }) {
+function TratamientoWizard({ fincas, personal, maquinaria, params, catalogos, onCerrar, onGuardado, onAbono, yo = null }) {
   const [paso, setPaso] = useState(0)
-  const [d, setD] = useState(estadoInicial)
+  // Un trabajador se pone a sí mismo como aplicador
+  const inicial = () => {
+    const e = estadoInicial()
+    const p = yo ? personal.find(x => String(x.id_operario) === String(yo)) : null
+    return p ? { ...e, id_operario: String(yo), aplicador: p.nombre, carnet_aplicador: p.ropo || e.carnet_aplicador } : e
+  }
+  const [d, setD] = useState(inicial)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const [hecho, setHecho] = useState(null)
@@ -137,7 +143,7 @@ function TratamientoWizard({ fincas, personal, maquinaria, params, catalogos, on
         <PantallaHecho
           encolado={hecho.encolado}
           texto="Guardado en Labores y en el Cuaderno de tratamientos."
-          onOtra={() => { setD(estadoInicial()); setPaso(0); setHecho(null); setSupManual(false); setActivo(0) }}
+          onOtra={() => { setD(inicial()); setPaso(0); setHecho(null); setSupManual(false); setActivo(0) }}
           onCerrar={onCerrar}
         />
       </Asistente>

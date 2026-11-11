@@ -51,7 +51,7 @@ function LoginPage({ darkMode, toggleDarkMode }) {
       <div className="login-card">
         <div className="login-brand">
           <span className="login-logo" aria-hidden="true"><Marca tamano={64} /></span>
-          <h1 className="marca-nombre" style={{ fontSize: '2rem' }}>AGRO<b>track</b></h1>
+          <h1 className="marca-nombre" style={{ fontSize: '2rem' }}>Tempero</h1>
           <p>El campo y sus papeles, en el bolsillo.</p>
         </div>
 

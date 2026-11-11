@@ -159,7 +159,7 @@ function DatosCuaderno({ explotacion = {}, guardarExplotacion, fincas = [], pers
                 const g = (campo) => (v) => guardarCampo('fincas', 'id_finca', f.id_finca, { [campo]: v })
                 return (
                   <tr key={f.id_finca}>
-                    <td style={{ whiteSpace: 'nowrap' }}><strong>{f.nombre}</strong><div className="text-muted" style={{ fontSize: 12 }}>{f.cultivo} · {f.superficie_total_ha} ha</div></td>
+                    <td style={{ whiteSpace: 'nowrap' }}><strong>{f.nombre}</strong><div className="text-muted" style={{ fontSize: '0.875rem' }}>{f.cultivo} · {f.superficie_total_ha} ha</div></td>
                     <td><CeldaEditable etiqueta={`Provincia de ${f.nombre}`} valor={f.provincia} ancho={70} placeholder="06" onGuardar={g('provincia')} /></td>
                     <td><CeldaEditable etiqueta={`Municipio de ${f.nombre}`} valor={f.termino_municipal} ancho={130} onGuardar={g('termino_municipal')} /></td>
                     <td><CeldaEditable etiqueta={`Agregado de ${f.nombre}`} valor={f.agregado} ancho={56} placeholder="0" onGuardar={g('agregado')} /></td>

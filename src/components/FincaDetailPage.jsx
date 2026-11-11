@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { eur } from '../utils/formato'
 import { Inbox } from 'lucide-react'
 import { fetchAll } from '../utils/fetchAll'
 import { gastosCorrientes, gastosInversion, esGastoInversion } from '../utils/gastos'
@@ -107,7 +108,7 @@ function FincaDetailPage({ fincas, personal, maquinaria, params, destinos, preci
   return (
     <div>
       {/* Botón volver */}
-      <button className="btn btn-small mb-12" onClick={() => onNavigate?.('fincas')} style={{ background: 'none', border: '1px solid var(--color-border)', borderRadius: 8, padding: '6px 12px', fontSize: '0.8rem', cursor: 'pointer' }}>
+      <button className="btn btn-small mb-12" onClick={() => onNavigate?.('fincas')} style={{ background: 'none', border: '1px solid var(--color-border)', borderRadius: 8, padding: '6px 12px', fontSize: '0.875rem', cursor: 'pointer' }}>
         ← Volver a Fincas
       </button>
 
@@ -147,7 +148,7 @@ function FincaDetailPage({ fincas, personal, maquinaria, params, destinos, preci
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <div>
                 <h2 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--color-primary)' }}>{fincaSeleccionada?.nombre}</h2>
-                <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
                   {fincaSeleccionada?.cultivo} {fincaSeleccionada?.variedad && `· ${fincaSeleccionada.variedad}`} {fincaSeleccionada?.superficie_total_ha && `· ${fincaSeleccionada.superficie_total_ha} ha`} {fincaSeleccionada?.termino_municipal && `· ${fincaSeleccionada.termino_municipal}`}
                 </div>
               </div>
@@ -188,16 +189,16 @@ function FincaDetailPage({ fincas, personal, maquinaria, params, destinos, preci
           {/* Costes y gastos */}
           <div className="summary-grid">
             <div className="summary-card danger">
-              <div className="summary-value">{stats.totalCoste.toFixed(0)} €</div>
+              <div className="summary-value">{eur(stats.totalCoste, 0)}</div>
               <div className="summary-label">Coste labores</div>
             </div>
             <div className="summary-card danger">
-              <div className="summary-value">{stats.totalGastos.toFixed(0)} €</div>
+              <div className="summary-value">{eur(stats.totalGastos, 0)}</div>
               <div className="summary-label">Gastos asociados</div>
-              {stats.totalInversionGastos > 0 && <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>+ {stats.totalInversionGastos.toFixed(0)} € de inversión (no suma)</div>}
+              {stats.totalInversionGastos > 0 && <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>+ {eur(stats.totalInversionGastos, 0)} de inversión (no suma)</div>}
             </div>
             <div className="summary-card accent">
-              <div className="summary-value">{(stats.totalCoste + stats.totalGastos).toFixed(0)} €</div>
+              <div className="summary-value">{eur((stats.totalCoste + stats.totalGastos), 0)}</div>
               <div className="summary-label">Total costes</div>
             </div>
             <div className="summary-card">
@@ -216,7 +217,7 @@ function FincaDetailPage({ fincas, personal, maquinaria, params, destinos, preci
           ) : (
             <div className="card">
               <div className="card-title">Recuperación de la inversión</div>
-              <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>
+              <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>
                 Registra lo que pagaste por esta finca (terreno, plantación, riego…) en Inversiones y aquí verás cuánto llevas recuperado y cuándo se paga.
               </p>
               <button type="button" className="btn btn-small btn-primary" onClick={() => onNavigate?.('amortizaciones')}>Ir a Inversiones</button>
@@ -240,7 +241,7 @@ function FincaDetailPage({ fincas, personal, maquinaria, params, destinos, preci
                           <td>{l.fecha ? format(new Date(l.fecha), 'dd/MM/yy') : '—'}</td>
                           <td>{x.tipos.join(', ') || l.tipo_trabajo || '—'}</td>
                           <td>{x.horas.toFixed(1)} h</td>
-                          <td>{x.coste.toFixed(0)} €</td>
+                          <td>{eur(x.coste, 0)}</td>
                         </tr>
                       )
                     })}
@@ -322,7 +323,7 @@ function FincaDetailPage({ fincas, personal, maquinaria, params, destinos, preci
                         <td>{g.fecha ? format(new Date(g.fecha), 'dd/MM/yy') : '—'}</td>
                         <td>{g.concepto || '—'}</td>
                         <td>{g.categoria || '—'}{esGastoInversion(g) ? ' (no suma)' : ''}</td>
-                        <td>{(g.importe || 0).toFixed(2)} €</td>
+                        <td>{eur((g.importe || 0))}</td>
                       </tr>
                     ))}
                   </tbody>

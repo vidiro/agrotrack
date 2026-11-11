@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
+import { confirmarBorrado } from '../utils/deshacer'
+import { eur } from '../utils/formato'
 import { Inbox, Pencil, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import { fetchAll } from '../utils/fetchAll'
@@ -231,7 +233,7 @@ function CosechasPage({ fincas, params, destinos, preciosDestino, onDataChange }
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar esta cosecha?')) return
+    if (!(await confirmarBorrado('¿Eliminar esta cosecha?'))) return
     try {
       const { error: err } = await supabase.from('cosechas').delete().eq('id_cosecha', id)
       if (err) throw err
@@ -296,7 +298,7 @@ function CosechasPage({ fincas, params, destinos, preciosDestino, onDataChange }
               <div className="summary-label">Cosechas registradas</div>
             </div>
             <div className="summary-card" style={{ background: 'var(--color-success-light)', borderLeft: '4px solid var(--color-success)' }}>
-              <div className="summary-value" style={{ color: 'var(--color-success)' }}>{resumen.totalIngreso > 0 ? resumen.totalIngreso.toFixed(2) + ' €' : '—'}</div>
+              <div className="summary-value" style={{ color: 'var(--color-success)' }}>{resumen.totalIngreso > 0 ? eur(resumen.totalIngreso) : '—'}</div>
               <div className="summary-label"> Ingreso previsto</div>
             </div>
           </div>
@@ -330,7 +332,7 @@ function CosechasPage({ fincas, params, destinos, preciosDestino, onDataChange }
                   <div style={{ fontSize: '0.75rem', color: 'var(--vina-accent-light)' }}>Entradas</div>
                 </div>
                 <div style={{ flex: 1, minWidth: 120, background: 'var(--color-success-light)', borderRadius: 10, padding: '10px 14px', textAlign: 'center' }}>
-                  <div style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--color-success)' }}>{resumen.vinaIngreso > 0 ? resumen.vinaIngreso.toFixed(2) + ' €' : '—'}</div>
+                  <div style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--color-success)' }}>{resumen.vinaIngreso > 0 ? eur(resumen.vinaIngreso) : '—'}</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}> Ingreso previsto</div>
                 </div>
               </div>
@@ -363,7 +365,7 @@ function CosechasPage({ fincas, params, destinos, preciosDestino, onDataChange }
                         </td>
                         <td>{v.kilogrados > 0 ? v.kilogrados.toFixed(0) : '—'}</td>
                         <td>{v.kilogrados > 0 ? `${v.pctKilogrados.toFixed(1)}%` : '—'}</td>
-                        <td style={{ color: 'var(--color-success)', fontWeight: 600 }}>{v.ingreso > 0 ? v.ingreso.toFixed(2) + ' €' : '—'}</td>
+                        <td style={{ color: 'var(--color-success)', fontWeight: 600 }}>{v.ingreso > 0 ? eur(v.ingreso) : '—'}</td>
                       </tr>
                     ))}
                     <tr style={{ background: 'var(--vina-bg)', fontWeight: 700 }}>
@@ -372,7 +374,7 @@ function CosechasPage({ fincas, params, destinos, preciosDestino, onDataChange }
                       <td>100%</td>
                       <td>{resumen.vinaKilogrados > 0 ? resumen.vinaKilogrados.toFixed(0) : '—'}</td>
                       <td>{resumen.vinaKilogrados > 0 ? '100%' : '—'}</td>
-                      <td style={{ color: 'var(--color-success)' }}>{resumen.vinaIngreso > 0 ? resumen.vinaIngreso.toFixed(2) + ' €' : '—'}</td>
+                      <td style={{ color: 'var(--color-success)' }}>{resumen.vinaIngreso > 0 ? eur(resumen.vinaIngreso) : '—'}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -406,7 +408,7 @@ function CosechasPage({ fincas, params, destinos, preciosDestino, onDataChange }
                   <div style={{ fontSize: '0.75rem', color: 'var(--olivar-accent-light)' }}>Entradas</div>
                 </div>
                 <div style={{ flex: 1, minWidth: 100, background: 'var(--color-success-light)', borderRadius: 10, padding: '10px 14px', textAlign: 'center' }}>
-                  <div style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--color-success)' }}>{resumen.olivarIngreso > 0 ? resumen.olivarIngreso.toFixed(2) + ' €' : '—'}</div>
+                  <div style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--color-success)' }}>{resumen.olivarIngreso > 0 ? eur(resumen.olivarIngreso) : '—'}</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}> Ingreso previsto</div>
                 </div>
               </div>
@@ -441,7 +443,7 @@ function CosechasPage({ fincas, params, destinos, preciosDestino, onDataChange }
                         <td>{v.kg_perdigon > 0 ? v.kg_perdigon.toFixed(0) + ' kg' : '—'}</td>
                         <td>{v.aceite > 0 ? v.aceite.toFixed(0) + ' kg' : '—'}</td>
                         <td>{v.aceite > 0 ? `${v.pctAceite.toFixed(1)}%` : '—'}</td>
-                        <td style={{ color: 'var(--color-success)', fontWeight: 600 }}>{v.ingreso > 0 ? v.ingreso.toFixed(2) + ' €' : '—'}</td>
+                        <td style={{ color: 'var(--color-success)', fontWeight: 600 }}>{v.ingreso > 0 ? eur(v.ingreso) : '—'}</td>
                       </tr>
                     ))}
                     <tr style={{ background: 'var(--olivar-bg)', fontWeight: 700 }}>
@@ -451,7 +453,7 @@ function CosechasPage({ fincas, params, destinos, preciosDestino, onDataChange }
                       <td>{resumen.olivarPerdigon > 0 ? resumen.olivarPerdigon.toFixed(0) + ' kg' : '—'}</td>
                       <td>{resumen.olivarAceite > 0 ? resumen.olivarAceite.toFixed(0) + ' kg' : '—'}</td>
                       <td>{resumen.olivarAceite > 0 ? '100%' : '—'}</td>
-                      <td style={{ color: 'var(--color-success)' }}>{resumen.olivarIngreso > 0 ? resumen.olivarIngreso.toFixed(2) + ' €' : '—'}</td>
+                      <td style={{ color: 'var(--color-success)' }}>{resumen.olivarIngreso > 0 ? eur(resumen.olivarIngreso) : '—'}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -520,7 +522,7 @@ function CosechasPage({ fincas, params, destinos, preciosDestino, onDataChange }
                 <div className="form-group">
                   <label className="form-label">Kg pérdigon</label>
                   <input type="number" name="kg_perdigon" className="form-input" value={form.kg_perdigon} onChange={handleChange} step="0.01" min="0" placeholder="Aceituna de menor tamaño" />
-                  <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 4 }}>Aceituna separada por la cooperativa (pago diferente)</div>
+                  <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Aceituna separada por la cooperativa (pago diferente)</div>
                 </div>
               )}
             </div>
@@ -591,8 +593,8 @@ function CosechasPage({ fincas, params, destinos, preciosDestino, onDataChange }
                     <td>{c.brix_baume_viina ? `${c.brix_baume_viina}°` : (c.rendimiento_graso_olivar ? `${c.rendimiento_graso_olivar}%` : '-')}</td>
                     <td>{cosechaKilogrados(c) != null ? `${cosechaKilogrados(c).toFixed(0)} kg°` : (cosechaAceite(c) != null ? `${cosechaAceite(c).toFixed(0)} kg ace.` : '-')}</td>
                     <td>
-                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(c)} aria-label={`Editar cosecha ${c.variedad || c.cultivo}`}><Pencil size={16} aria-hidden="true" /></button>
-                      <button className="btn btn-small btn-danger" onClick={() => handleDelete(c.id_cosecha)} aria-label={`Eliminar cosecha ${c.variedad || c.cultivo}`}><Trash2 size={16} aria-hidden="true" /></button>
+                      <button className="btn btn-small btn-accent" onClick={() => handleEdit(c)} aria-label={`Editar cosecha ${c.variedad || c.cultivo}`}><Pencil size={16} aria-hidden="true" /> Editar</button>
+                      <button className="btn btn-small btn-danger btn-borrar" onClick={() => handleDelete(c.id_cosecha)} aria-label={`Eliminar cosecha ${c.variedad || c.cultivo}`}><Trash2 size={16} aria-hidden="true" /> Borrar</button>
                     </td>
                   </tr>
                 ))}

@@ -54,7 +54,7 @@ export function generateReportPDF(opts) {
 
   doc.setTextColor(255, 255, 255)
   doc.setFontSize(22)
-  doc.text('AGROtrack', 14, 18)
+  doc.text('Tempero', 14, 18)
 
   doc.setFontSize(12)
   doc.text(title, 14, 27)
@@ -480,7 +480,7 @@ export function generateReportPDF(opts) {
     doc.setFontSize(7)
     doc.setTextColor(...GRAY)
     doc.text(i + ' / ' + totalPages, pageWidth / 2, pageHeight - 8, { align: 'center' })
-    doc.text('AGROtrack - Informe Económico', 14, pageHeight - 8)
+    doc.text('Tempero - Informe Económico', 14, pageHeight - 8)
   }
 
   return doc

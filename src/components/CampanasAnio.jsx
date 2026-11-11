@@ -59,7 +59,7 @@ function CampanasAnio({ params = [], onGuardado }) {
               return (
                 <tr key={n} style={n === actual ? { background: 'var(--color-bg)' } : undefined}>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <strong>{n}</strong>{n === actual && <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}> · en curso</span>}
+                    <strong>{n}</strong>{n === actual && <span style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}> · en curso</span>}
                   </td>
                   <td>
                     <input
@@ -74,7 +74,7 @@ function CampanasAnio({ params = [], onGuardado }) {
                       onBlur={e => { const v = e.target.value; if (v !== (propia ? aISO(propia) : '')) guardar(n, v) }}
                       disabled={guardando === n}
                     />
-                    {!propia && <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 2 }}>Por defecto: {fmt(start)}</div>}
+                    {!propia && <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginTop: 2 }}>Por defecto: {fmt(start)}</div>}
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>{fmt(fin)}</td>
                   <td>
