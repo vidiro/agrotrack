@@ -3183,3 +3183,18 @@ code {
 @media (min-width: 769px) and (prefers-color-scheme: dark) {
   .data-table td:has(> .btn-borrar) > .btn-accent { color: var(--color-text, #e8eee9); }
 }
+
+/* Comprobación con el SIGPAC */
+.sigpac-lista { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.sigpac-lista > li { border: 1px solid var(--borde); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; min-width: 0; }
+.sigpac-cab { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.sigpac-ok { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.sigpac-datos { flex: 1; min-width: 220px; display: grid; gap: 6px; }
+.sigpac-datos p { margin: 0; }
+.sigpac-contorno { width: 120px; height: 120px; flex: none; background: var(--color-bg-secondary, rgba(31, 77, 51, 0.05)); border-radius: 10px; }
+.sigpac-contorno polygon { fill: transparent; stroke: var(--texto-suave, #6b7280); stroke-width: 1.5; }
+.sigpac-contorno polygon.sel { fill: rgba(31, 122, 72, 0.25); stroke: var(--verde-campo); stroke-width: 2; }
+.sigpac-aviso { color: var(--aviso, #8a5a00); margin: 0; }
+.sigpac-mal { color: var(--color-danger); margin: 0; }
+.sigpac-bien { color: var(--verde-campo); font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
+.sigpac-acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../data/supabaseClient'
 import { TIPOS_GIP, TIPOS_CARNE } from '../utils/cuadernoOficial'
 import { limpiarNIF } from '../utils/facturas'
+import ComprobarSigpac from './ComprobarSigpac'
 
 const MIGRACION = 'Falta preparar la base de datos: ejecuta una vez docs/SQL_migracion_v2.1_cuaderno.sql en Supabase.'
 const esFaltaColumna = (m) => /column|schema cache|could not find/i.test(m || '')
@@ -179,6 +180,8 @@ function DatosCuaderno({ explotacion = {}, guardarExplotacion, fincas = [], pers
         </div>
         <p className="text-muted text-sm" style={{ marginTop: 8 }}>Usos SIGPAC habituales: VI viñedo, OV olivar, VO viñedo-olivar, TA tierra arable.</p>
       </div>
+
+      <ComprobarSigpac fincas={fincasOrden} guardarCampo={guardarCampo} />
 
       {destinos.length > 0 && (
         <div className="card">
