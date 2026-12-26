@@ -90,7 +90,7 @@ function Dashboard(props) {
 
       <div className="inicio-columnas">
         <RecordatoriosCard fincas={fincas} onNavigate={onNavigate} />
-        <Pendientes fincas={fincas} labores={labores} cosechas={cosechas} gastos={gastos} ingresos={ingresos} onNavigate={onNavigate} sinNotas />
+        <Pendientes fincas={fincas} labores={labores} cosechas={cosechas} gastos={gastos} ingresos={ingresos} params={params} onNavigate={onNavigate} sinNotas />
       </div>
 
       <section className="panel panel-campana" aria-labelledby="titulo-campana">

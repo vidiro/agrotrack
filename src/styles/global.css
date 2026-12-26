@@ -3139,3 +3139,28 @@ code {
   .data-table.tarjetas td .btn + .btn-borrar,
   .data-table.tarjetas td .btn-borrar { margin-left: 0; }
 }
+
+/* Jornada: horas exactas por finca */
+.reparto-finca { background: var(--color-surface, #fff); border: 1px solid var(--borde, var(--color-border)); border-radius: 16px; padding: 14px; margin-top: 12px; }
+.reparto-finca-titulo { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; font-size: 1.05rem; }
+.reparto-finca-titulo span { color: var(--texto-suave, var(--color-text-muted)); font-size: 0.875rem; }
+.reparto-finca .fila-persona { justify-content: space-between; }
+.reparto-nombre { flex: 1; min-width: 0; font-weight: 600; }
+.reparto-total { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--verde-suave, rgba(31, 77, 51, 0.1)); }
+.reparto-total div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.resumen-reparto { display: flex; flex-direction: column; gap: 2px; text-align: right; }
+
+/* Asistente de factura: además de la cámara, elegir un PDF o una foto guardada */
+.boton-archivo { position: relative; width: 100%; min-height: 52px; margin-top: 12px; border: 2px solid var(--borde); background: var(--superficie); display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.boton-archivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.boton-foto-nombre { font-size: 0.95rem; font-weight: 500; max-width: 90%; overflow-wrap: anywhere; text-align: center; }
+
+/* Ingresos: cobro por destino y producto */
+.cobro-destino { border: 1px solid var(--borde); border-radius: 14px; padding: 14px 16px 4px; margin: 0 0 16px; min-width: 0; }
+.cobro-destino legend { padding: 0 6px; }
+.chips-producto { display: flex; flex-wrap: wrap; gap: 10px; }
+.chips-producto .chip { position: relative; cursor: pointer; }
+.chips-producto .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chips-producto .chip:focus-within { outline: 3px solid var(--color-primary, #1f4d33); outline-offset: 2px; }
+.resumen-entregas { background: var(--color-bg-secondary, rgba(31, 77, 51, 0.06)); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+.resumen-entregas ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.9rem; color: var(--color-text-secondary); }

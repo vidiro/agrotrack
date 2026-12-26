@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { confirmarBorrado } from '../utils/deshacer'
 import { eur } from '../utils/formato'
 import { Inbox, Pencil, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../data/supabaseClient'
 import { fetchAll } from '../utils/fetchAll'
 import { cosechaFincaId } from '../utils/cosecha'
+import { calendarioCampanas } from '../utils/campanas'
+import { entregasPorDestino, esCobroPorDestino, normal, partesCosecha, precioKg } from '../utils/liquidaciones'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { downloadCSV } from '../utils/csvExport'
@@ -18,6 +20,7 @@ function IngresosPage({ fincas, params, onDataChange }) {
   const [success, setSuccess] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [editandoConDestino, setEditandoConDestino] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterMonth, setFilterMonth] = useState(format(new Date(), 'yyyy-MM'))
 
@@ -25,10 +28,30 @@ function IngresosPage({ fincas, params, onDataChange }) {
     fecha: format(new Date(), 'yyyy-MM-dd'),
     origen: 'Otro',
     id_cosecha: '',
+    destino: '',
+    producto: '',
+    campana: '',
+    kg: '',
     concepto: '',
     cantidad: '',
     observaciones: ''
   })
+  const [conceptoAuto, setConceptoAuto] = useState(true)
+
+  // Campañas y entregas por destino (para cobrar lo que paga cada molino, almazara o bodega)
+  const cal = useMemo(() => calendarioCampanas(params), [params])
+  const campanasConEntregas = useMemo(() => [...new Set(cosechas.filter(c => c.destino && c.fecha).map(c => cal.campanaDe(c.fecha)).filter(Boolean))].sort((a, b) => b - a), [cosechas, cal])
+  const grupos = useMemo(() => (form.campana ? entregasPorDestino(cosechas, form.campana, cal.campanaDe) : []), [cosechas, form.campana, cal])
+  const destinosCampana = [...new Map(grupos.map(g => [normal(g.destino), g.destino])).values()]
+  const productosDestino = grupos.filter(g => normal(g.destino) === normal(form.destino))
+  const grupoElegido = productosDestino.find(g => normal(g.producto) === normal(form.producto))
+  const kgTxt = (kg) => `${Math.round(parseFloat(kg) || 0).toLocaleString('es-ES')} kg`
+  const nombreFincaDe = (c) => fincas.find(f => String(f.id_finca) === cosechaFincaId(c))?.nombre || 'Sin finca'
+  const campanaPorDefecto = (fecha) => {
+    const n = cal.campanaDe(fecha)
+    return campanasConEntregas.includes(n) ? n : (campanasConEntregas[0] || n || '')
+  }
+  const textoConcepto = (producto, destino) => [producto, destino].filter(Boolean).join(' · ')
 
   const loadData = async () => {
     setLoading(true)
@@ -60,6 +83,22 @@ function IngresosPage({ fincas, params, onDataChange }) {
     if (name === 'origen' && value !== 'Cosecha') {
       newForm.id_cosecha = ''
     }
+    if (name === 'origen' && value === 'Cosecha' && !form.campana) newForm.campana = campanaPorDefecto(form.fecha)
+    if (name === 'campana') { newForm.destino = ''; newForm.producto = ''; newForm.kg = '' }
+    if (name === 'destino') {
+      // Si el destino solo recibe un producto, se elige solo
+      const prods = grupos.filter(g => normal(g.destino) === normal(value))
+      const unico = prods.length === 1 ? prods[0] : null
+      newForm.producto = unico ? unico.producto : ''
+      newForm.kg = unico ? String(Math.round(unico.kg)) : ''
+      if (conceptoAuto) newForm.concepto = textoConcepto(unico?.producto, value)
+    }
+    if (name === 'producto') {
+      const g = productosDestino.find(x => normal(x.producto) === normal(value))
+      newForm.kg = g ? String(Math.round(g.kg)) : ''
+      if (conceptoAuto) newForm.concepto = textoConcepto(value, form.destino)
+    }
+    if (name === 'concepto') setConceptoAuto(false)
 
     setForm(newForm)
   }
@@ -73,20 +112,31 @@ function IngresosPage({ fincas, params, onDataChange }) {
     const datos = {
       fecha: form.fecha || format(new Date(), 'yyyy-MM-dd'),
       origen: form.origen || null,
-      id_cosecha: form.origen === 'Cosecha' && form.id_cosecha ? form.id_cosecha : null,
+      id_cosecha: null,
       concepto: form.concepto || null,
       cantidad: form.cantidad ? parseFloat(form.cantidad) : null,
       observaciones: form.observaciones || null
     }
+    // Cobro de cosecha: lo que paga un destino por un producto de una campaña (todas sus entregas)
+    const esCosecha = form.origen === 'Cosecha'
+    if (esCosecha || editandoConDestino) {
+      datos.destino = esCosecha ? form.destino || null : null
+      datos.producto = esCosecha ? form.producto || null : null
+      datos.campana = esCosecha && form.campana ? Number(form.campana) : null
+      datos.kg = esCosecha && form.kg ? parseFloat(String(form.kg).replace(',', '.')) : null
+    }
 
+    const traducir = (err) => (/destino|producto|campana|\bkg\b|schema cache/i.test(err.message || '')
+      ? new Error('Falta preparar la base de datos para cobrar por destino: ejecuta una vez docs/SQL_migracion_v2.3_cobros_destino.sql en Supabase.')
+      : new Error(err.message))
     try {
       if (editingId) {
         const { error: err } = await supabase.from('ingresos').update(datos).eq('id_ingreso', editingId)
-        if (err) throw new Error(err.message)
+        if (err) throw traducir(err)
         setSuccess('Ingreso actualizado')
       } else {
         const { error: err } = await supabase.from('ingresos').insert([datos])
-        if (err) throw new Error(err.message)
+        if (err) throw traducir(err)
         setSuccess('Ingreso registrado')
       }
 
@@ -94,9 +144,10 @@ function IngresosPage({ fincas, params, onDataChange }) {
       onDataChange?.()
       setForm({
         fecha: format(new Date(), 'yyyy-MM-dd'),
-        origen: 'Otro', id_cosecha: '', concepto: '',
+        origen: 'Otro', id_cosecha: '', destino: '', producto: '', campana: '', kg: '', concepto: '',
         cantidad: '', observaciones: ''
       })
+      setConceptoAuto(true)
       setEditingId(null)
       setShowForm(false)
       setTimeout(() => setSuccess(''), 3000)
@@ -109,15 +160,34 @@ function IngresosPage({ fincas, params, onDataChange }) {
   }
 
   const handleEdit = (ing) => {
+    // Un cobro antiguo atado a una sola cosecha pasa a su destino y producto
+    let destino = ing.destino || ''
+    let producto = ing.producto || ''
+    let campana = ing.campana || ''
+    let kg = ing.kg ?? ''
+    if (!destino && ing.id_cosecha) {
+      const c = cosechas.find(x => String(x.id_cosecha) === String(ing.id_cosecha))
+      if (c) {
+        destino = c.destino || ''
+        const partes = partesCosecha(c)
+        const principal = partes.find(p => p.producto !== 'Perdigón') || partes[0]
+        producto = principal?.producto || ''
+        campana = cal.campanaDe(c.fecha) || ''
+        kg = principal ? String(Math.round(principal.kg)) : ''
+      }
+    }
+    setConceptoAuto(!ing.concepto)
     setForm({
       fecha: ing.fecha ? format(new Date(ing.fecha), 'yyyy-MM-dd') : '',
       origen: ing.origen || 'Otro',
-      id_cosecha: ing.id_cosecha || '',
+      id_cosecha: '',
+      destino, producto, campana, kg,
       concepto: ing.concepto || '',
       cantidad: ing.cantidad || '',
       observaciones: ing.observaciones || ''
     })
     setEditingId(ing.id_ingreso)
+    setEditandoConDestino('destino' in ing)
     setShowForm(true)
   }
 
@@ -145,8 +215,15 @@ function IngresosPage({ fincas, params, onDataChange }) {
            (i.origen || '').toLowerCase().includes(term)
   })
 
+  const infoCobro = (i) => {
+    if (esCobroPorDestino(i)) {
+      return [i.producto, i.destino, i.campana ? `campaña ${i.campana}` : '', i.kg ? kgTxt(i.kg) : '', precioKg(i.cantidad, i.kg)].filter(Boolean).join(' · ')
+    }
+    return i.id_cosecha ? getCosechaInfo(i.id_cosecha) : '-'
+  }
+
   const getCosechaInfo = (id) => {
-    const c = cosechas.find(c => c.id_cosecha === id)
+    const c = cosechas.find(c => String(c.id_cosecha) === String(id))
     if (!c) return '-'
     const finca = fincas.find(f => String(f.id_finca) === cosechaFincaId(c))
     return `${c.fecha ? format(new Date(c.fecha), 'dd/MM/yyyy') : '-'} - ${finca?.nombre || 'Sin finca'} - ${c.kg ? c.kg.toFixed(0) + ' kg' : ''} ${c.variedad || ''}`
@@ -223,7 +300,7 @@ function IngresosPage({ fincas, params, onDataChange }) {
             <option key={m} value={m}>{format(new Date(m + '-01'), 'MMMM yyyy', { locale: es })}</option>
           ))}
         </select>
-        <button className="btn btn-primary" onClick={() => { setShowForm(!showForm); setEditingId(null) }}>
+        <button className="btn btn-primary" onClick={() => { setShowForm(!showForm); setEditingId(null); setEditandoConDestino(false); setConceptoAuto(true) }}>
           {showForm ? ' Cancelar' : '+ Nuevo Ingreso'}
         </button>
       </div>
@@ -249,25 +326,65 @@ function IngresosPage({ fincas, params, onDataChange }) {
             </div>
 
             {form.origen === 'Cosecha' && (
-              <div className="form-group">
-                <label className="form-label">Producción asociada *</label>
-                <select name="id_cosecha" className="form-select" value={form.id_cosecha} onChange={handleChange} required>
-                  <option value="">Seleccionar cosecha...</option>
-                  {cosechas.filter(c => c.kg).map(c => {
-                    const finca = fincas.find(f => String(f.id_finca) === cosechaFincaId(c))
-                    return (
-                      <option key={c.id_cosecha} value={c.id_cosecha}>
-                        {c.fecha ? format(new Date(c.fecha), 'dd/MM/yyyy') : '-'} - {finca?.nombre || 'Sin finca'} - {c.kg.toFixed(0)} kg {c.variedad || ''}
-                      </option>
-                    )
-                  })}
-                </select>
-                {cosechas.filter(c => c.kg).length === 0 && (
-                  <div style={{ fontSize: '0.875rem', color: 'var(--color-warning)', marginTop: 4 }}>
-                    No hay cosechas registradas con producción
+              <fieldset className="cobro-destino">
+                <legend className="form-label">¿Qué te han pagado?</legend>
+                {campanasConEntregas.length === 0 ? (
+                  <div className="alert alert-info" role="status">
+                    No hay cosechas con destino. En Cosechas, indica a qué molino, almazara o bodega llevaste cada entrega.
                   </div>
+                ) : (
+                  <>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="i-campana">Campaña *</label>
+                        <select id="i-campana" name="campana" className="form-select" value={form.campana} onChange={handleChange} required>
+                          <option value="">Elegir campaña…</option>
+                          {[...new Set([...campanasConEntregas, ...(form.campana ? [Number(form.campana)] : [])])].sort((a, b) => b - a).map(n => <option key={n} value={n}>{cal.etiqueta(n)}</option>)}
+                        </select>
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="i-destino">Destino *</label>
+                        <select id="i-destino" name="destino" className="form-select" value={form.destino} onChange={handleChange} required>
+                          <option value="">Elegir destino…</option>
+                          {destinosCampana.map(d => <option key={d} value={d}>{d}</option>)}
+                          {form.destino && !destinosCampana.some(d => normal(d) === normal(form.destino)) && <option value={form.destino}>{form.destino}</option>}
+                        </select>
+                      </div>
+                    </div>
+                    {form.destino && (
+                      <div className="form-group">
+                        <span className="form-label" id="i-producto-et">Producto *</span>
+                        <div className="chips-producto" role="radiogroup" aria-labelledby="i-producto-et">
+                          {productosDestino.map(g => (
+                            <label key={g.producto} className={`chip${normal(form.producto) === normal(g.producto) ? ' sel' : ''}`}>
+                              <input type="radio" name="producto" value={g.producto} checked={normal(form.producto) === normal(g.producto)} onChange={handleChange} required />
+                              <span><strong>{g.producto}</strong> · {kgTxt(g.kg)}</span>
+                            </label>
+                          ))}
+                          {productosDestino.length === 0 && <p className="text-muted">No hay entregas a este destino en esta campaña.</p>}
+                        </div>
+                      </div>
+                    )}
+                    {grupoElegido && (
+                      <div className="resumen-entregas" role="status">
+                        <strong>{grupoElegido.entregas.length === 1 ? '1 entrega' : `${grupoElegido.entregas.length} entregas`} de {grupoElegido.producto.toLowerCase()} a {grupoElegido.destino}: {kgTxt(grupoElegido.kg)}</strong>
+                        <ul>
+                          {grupoElegido.entregas.map(e => (
+                            <li key={e.c.id_cosecha}>{e.c.fecha ? format(new Date(e.c.fecha), 'dd/MM/yyyy') : '-'} · {nombreFincaDe(e.c)} · {kgTxt(e.kg)}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {form.producto && (
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="i-kg">Kilos que te pagan</label>
+                        <input id="i-kg" name="kg" className="form-input" inputMode="decimal" value={form.kg} onChange={handleChange} />
+                        <div className="text-muted text-sm" style={{ marginTop: 4 }}>Puesto el total entregado. Cámbialo si la liquidación trae otros kilos (merma, humedad…).</div>
+                      </div>
+                    )}
+                  </>
                 )}
-              </div>
+              </fieldset>
             )}
 
             <div className="form-row">
@@ -278,6 +395,7 @@ function IngresosPage({ fincas, params, onDataChange }) {
               <div className="form-group">
                 <label className="form-label">Cantidad (€) *</label>
                 <input type="number" name="cantidad" className="form-input" value={form.cantidad} onChange={handleChange} step="0.01" min="0" required />
+                {form.origen === 'Cosecha' && precioKg(form.cantidad, form.kg) && <div className="text-muted text-sm" style={{ marginTop: 4 }} role="status">Sale a {precioKg(form.cantidad, form.kg)}</div>}
               </div>
             </div>
 
@@ -318,7 +436,7 @@ function IngresosPage({ fincas, params, onDataChange }) {
                       </span>
                     </td>
                     <td>{i.concepto || '-'}</td>
-                    <td>{i.origen === 'Cosecha' && i.id_cosecha ? getCosechaInfo(i.id_cosecha) : '-'}</td>
+                    <td>{i.origen === 'Cosecha' ? infoCobro(i) : '-'}</td>
                     <td><strong style={{ color: 'var(--color-success)' }}>{i.cantidad ? `${eur(i.cantidad)}` : '-'}</strong></td>
                     <td>
                       <button className="btn btn-small btn-accent" onClick={() => handleEdit(i)} aria-label={`Editar ingreso ${i.concepto || i.origen}`}><Pencil size={16} aria-hidden="true" /> Editar</button>

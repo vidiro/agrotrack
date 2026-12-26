@@ -2,6 +2,8 @@
 import { esFactura } from './facturas'
 import { laborFincaIds } from './labores'
 import { esFertilizante } from './fertilizacion'
+import { calendarioCampanas } from './campanas'
+import { cobrosPorCosecha } from './liquidaciones'
 
 const DIA = 24 * 60 * 60 * 1000
 
@@ -32,7 +34,7 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
  */
 export function calcPendientes({
   gastos = [], aplicaciones = [], labores = [], vencimientos = [], expedientes = [], requisitos = [],
-  cosechas = [], ingresos = [], fincas = [], notas = [], hoy = new Date(),
+  cosechas = [], ingresos = [], fincas = [], notas = [], params = [], hoy = new Date(),
 }) {
   const lista = []
   const anio = String(hoy.getFullYear())
@@ -128,7 +130,7 @@ export function calcPendientes({
   }
 
   // 7. Cosechas sin cobro registrado hace más de 60 días
-  const cobradas = new Set(ingresos.filter(i => i.id_cosecha).map(i => String(i.id_cosecha)))
+  const cobradas = cobrosPorCosecha(ingresos, cosechas, calendarioCampanas(params).campanaDe)
   const sinCobrar = cosechas.filter(c => !cobradas.has(String(c.id_cosecha)) && (diasHasta(c.fecha, hoy) ?? 0) < -60)
   if (sinCobrar.length) {
     lista.push({ id: 'cosechas-sin-cobro', nivel: 'info', icono: 'Banknote', texto: `${plural(sinCobrar.length, 'cosecha', 'cosechas')} sin cobro registrado`, detalle: 'Entregadas hace más de 2 meses', page: 'ingresos' })

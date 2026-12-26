@@ -1,7 +1,7 @@
-// Foto de una factura o tique: foto → importe y concepto → (finca, empresa) → guardar.
+// Foto (o PDF) de una factura o tique: foto → importe y concepto → (finca, empresa) → guardar.
 // La foto se lee en el propio móvil para rellenar lo que se pueda; sin cobertura, se guarda en el móvil.
 import { useState } from 'react'
-import { Asistente, Chips, SelectorFecha, BotonFoto, PantallaHecho, Resumen, hoy, fechaLarga, nombreFinca } from './Asistente'
+import { Asistente, Chips, SelectorFecha, BotonFoto, PantallaHecho, Resumen, hoy, fechaLarga, nombreFinca, esPDF } from './Asistente'
 import { leerRecientes, recordar, recordarUso } from '../../utils/copiaLocal'
 import { guardarConCola } from '../../utils/offline'
 import { leerFactura, parseImporte } from '../../utils/ocrFactura'
@@ -40,6 +40,11 @@ function FotoGastoWizard({ fincas, catalogos, nifTitular, onCerrar, onGuardado }
   const alHacerFoto = async (file) => {
     set({ foto: file })
     setPaso(1)
+    if (esPDF(file)) {
+      // La lectura automática solo sabe leer fotos
+      setLectura({ leyendo: false, mensaje: 'PDF adjuntado. Escribe el importe; el PDF se guarda con el gasto.' })
+      return
+    }
     setLectura({ leyendo: true, mensaje: 'Leyendo la factura…' })
     try {
       const datos = await leerFactura(file, { nifsPropios: nifTitular ? [nifTitular] : [] })
@@ -73,7 +78,7 @@ function FotoGastoWizard({ fincas, catalogos, nifTitular, onCerrar, onGuardado }
       const datos = {
         fecha: d.fecha || hoy(),
         id_finca: d.id_finca || null,
-        concepto: d.concepto.trim() || (d.proveedor.trim() ? `Factura ${d.num_factura.trim()} · ${d.proveedor.trim()}`.replace('Factura  · ', '') : 'Gasto (foto)'),
+        concepto: d.concepto.trim() || (d.proveedor.trim() ? `Factura ${d.num_factura.trim()} · ${d.proveedor.trim()}`.replace('Factura  · ', '') : (esPDF(d.foto) ? 'Gasto (PDF)' : 'Gasto (foto)')),
         categoria: d.categoria || null,
         importe,
         forma_pago: d.forma_pago || null,
@@ -104,7 +109,7 @@ function FotoGastoWizard({ fincas, catalogos, nifTitular, onCerrar, onGuardado }
       <Asistente titulo="Gasto o factura" onCerrar={onCerrar}>
         <PantallaHecho
           encolado={hecho.encolado}
-          texto={`${eur(importe)} guardado en Gastos${d.foto ? ' con su foto' : ''}.`}
+          texto={`${eur(importe)} guardado en Gastos${d.foto ? (esPDF(d.foto) ? ' con su PDF' : ' con su foto') : ''}.`}
           onOtra={() => { setD(estadoInicial()); setPaso(0); setHecho(null); setLectura(null); setVerFactura(false) }}
           onCerrar={onCerrar}
         />
@@ -128,7 +133,7 @@ function FotoGastoWizard({ fincas, catalogos, nifTitular, onCerrar, onGuardado }
       onCerrar={onCerrar}
       onAtras={() => setPaso(paso - 1)}
       pie={PASOS[paso] === 'foto'
-        ? <button type="button" className="btn" onClick={() => setPaso(1)}>Sin foto, seguir</button>
+        ? <button type="button" className="btn" onClick={() => setPaso(1)}>Sin foto ni PDF, seguir</button>
         : (
           <button type="button" className="btn btn-primary" disabled={!puedeSeguir || guardando} onClick={() => (paso === PASOS.length - 1 ? guardar() : setPaso(paso + 1))}>
             {paso === PASOS.length - 1 ? (guardando ? 'Guardando…' : 'Guardar gasto') : 'Siguiente'}
@@ -137,9 +142,9 @@ function FotoGastoWizard({ fincas, catalogos, nifTitular, onCerrar, onGuardado }
     >
       {PASOS[paso] === 'foto' && (
         <>
-          <h3 className="asistente-pregunta">Haz una foto a la factura o al tique</h3>
-          <BotonFoto foto={d.foto} onFoto={alHacerFoto} texto="Abrir la cámara" />
-          <p className="text-muted text-sm" style={{ marginTop: 12 }}>Con la factura plana y con luz, se leen solos el importe, la fecha y el CIF.</p>
+          <h3 className="asistente-pregunta">Haz una foto a la factura o sube el PDF</h3>
+          <BotonFoto foto={d.foto} onFoto={alHacerFoto} texto="Abrir la cámara" pdf />
+          <p className="text-muted text-sm" style={{ marginTop: 12 }}>Con la factura plana y con luz, se leen solos el importe, la fecha y el CIF. Si te llegó por correo en PDF, súbelo con «Elegir archivo».</p>
         </>
       )}
 
@@ -219,7 +224,7 @@ function FotoGastoWizard({ fincas, catalogos, nifTitular, onCerrar, onGuardado }
             ['Empresa', d.proveedor],
             ['CIF', d.nif_proveedor],
             ['Nº factura', d.num_factura],
-            ['Foto', d.foto ? 'Sí' : 'No'],
+            [esPDF(d.foto) ? 'PDF' : 'Foto', d.foto ? (esPDF(d.foto) ? (d.foto.name || 'Sí') : 'Sí') : 'No'],
           ]} />
           {error && <div className="alert alert-error" role="alert" style={{ marginTop: 12 }}>{error}</div>}
         </>

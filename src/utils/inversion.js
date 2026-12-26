@@ -3,6 +3,7 @@ import { repartoLabor } from './labores'
 import { cosechaFincaId, valorEstimadoCosecha } from './cosecha'
 import { esGastoInversion } from './gastos'
 import { calendarioCampanas } from './campanas'
+import { cobrosPorCosecha, partesCosecha } from './liquidaciones'
 
 // === CATEGORÍAS DE INVERSIÓN ===
 // El terreno no se amortiza: es patrimonio, no coste de ninguna campaña.
@@ -67,14 +68,8 @@ export function calcRecuperacion({
     return num(f?.superficie_total_ha) / haTotal
   }
 
-  // Cobros registrados por cosecha
-  const cobradoPorCosecha = new Map()
-  for (const i of ingresos) {
-    if (i.id_cosecha) {
-      const k = String(i.id_cosecha)
-      cobradoPorCosecha.set(k, (cobradoPorCosecha.get(k) || 0) + num(i.cantidad))
-    }
-  }
+  // Cobros registrados por cosecha: los atados a una cosecha y los cobros por destino, repartidos por kilos
+  const cobradoPorCosecha = cobrosPorCosecha(ingresos, cosechas, campana)
 
   // Inversiones de cada finca = lo registrado en Inversiones + gastos de categoría «Inversión»
   // que no estén ya vinculados a una inversión (para no contar la misma compra dos veces)
@@ -113,9 +108,14 @@ export function calcRecuperacion({
       if (cosechaFincaId(c) !== id) continue
       const camp = campana(c.fecha)
       if (!dentro(camp)) continue
-      const cobrado = cobradoPorCosecha.get(String(c.id_cosecha))
-      if (cobrado != null) fila(camp).ingresos += cobrado
-      else fila(camp).estimado += valorEstimadoCosecha(c, { params, destinos, preciosDestino })
+      const cobro = cobradoPorCosecha.get(String(c.id_cosecha))
+      const estimado = () => valorEstimadoCosecha(c, { params, destinos, preciosDestino })
+      if (!cobro) { fila(camp).estimado += estimado(); continue }
+      fila(camp).ingresos += cobro.euros
+      // Si solo se ha cobrado una parte (p. ej. el perdigón), el resto sigue como estimado
+      const kgTotal = partesCosecha(c).reduce((s, p) => s + p.kg, 0)
+      const sinCobrar = kgTotal > 0 ? Math.max(0, 1 - cobro.kgCubiertos / kgTotal) : 0
+      if (sinCobrar > 0.001) fila(camp).estimado += estimado() * sinCobrar
     }
 
     // Ayudas / subvenciones: por hectáreas

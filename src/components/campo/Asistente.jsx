@@ -145,21 +145,41 @@ export function SelectorFincas({ fincas, valor, onChange, multiple = true, clave
   )
 }
 
-/** Botón de cámara: abre directamente la cámara trasera del iPhone */
-export function BotonFoto({ foto, onFoto, texto = 'Hacer foto' }) {
+export const esPDF = (f) => !!f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''))
+
+/** Botón de cámara: abre directamente la cámara trasera del iPhone.
+ *  Con «pdf», debajo sale «Elegir archivo» para coger un PDF o una foto guardada (en el ordenador, el único que sirve). */
+export function BotonFoto({ foto, onFoto, texto = 'Hacer foto', pdf = false }) {
   const [vista, setVista] = useState(null)
+  const esDoc = esPDF(foto)
   useEffect(() => {
-    if (!foto) { setVista(null); return undefined }
+    if (!foto || esDoc) { setVista(null); return undefined }
     const url = URL.createObjectURL(foto)
     setVista(url)
     return () => URL.revokeObjectURL(url)
-  }, [foto])
+  }, [foto, esDoc])
+  const elegir = (e) => { const f = e.target.files?.[0]; if (f) onFoto(f); e.target.value = '' }
+  // En el ordenador no hay cámara: un solo botón grande que coge fotos y PDF
+  const ordenador = pdf && typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
   return (
-    <label className="boton-foto">
-      {vista ? <img src={vista} alt="Foto tomada" /> : getIcon('Camera', { size: 44 })}
-      <span>{vista ? 'Repetir foto' : texto}</span>
-      <input type="file" accept="image/*" capture="environment" onChange={e => { const f = e.target.files?.[0]; if (f) onFoto(f); e.target.value = '' }} aria-label={texto} />
-    </label>
+    <>
+      <label className="boton-foto">
+        {esDoc
+          ? <>{getIcon('FileText', { size: 44 })}<span className="boton-foto-nombre">{foto.name || 'Documento PDF'}</span></>
+          : vista ? <img src={vista} alt="Foto tomada" /> : getIcon(ordenador ? 'FileText' : 'Camera', { size: 44 })}
+        <span>{ordenador ? (foto ? 'Elegir otro archivo (foto o PDF)' : 'Elegir archivo (foto o PDF)') : (foto ? (esDoc ? 'Cambiar por una foto' : 'Repetir foto') : texto)}</span>
+        {ordenador
+          ? <input type="file" accept="image/*,application/pdf,.pdf" onChange={elegir} aria-label="Elegir archivo, foto o PDF" />
+          : <input type="file" accept="image/*" capture="environment" onChange={elegir} aria-label={texto} />}
+      </label>
+      {pdf && !ordenador && (
+        <label className="btn boton-archivo">
+          {getIcon('FileText', { size: 20 })}
+          <span>{foto ? 'Elegir otro archivo (PDF o foto)' : 'Elegir archivo (PDF o foto)'}</span>
+          <input type="file" accept="image/*,application/pdf,.pdf" onChange={elegir} aria-label="Elegir archivo, PDF o foto" />
+        </label>
+      )}
+    </>
   )
 }
 

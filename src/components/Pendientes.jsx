@@ -14,7 +14,7 @@ async function cargarOpcional(tabla) {
  * Avisos: plazos de seguridad, vencimientos, ayudas, facturas incompletas…
  * @param {boolean} sinNotas - no repetir los recordatorios (en Inicio ya tienen su tarjeta)
  */
-function Pendientes({ fincas, labores, cosechas, gastos, ingresos, onNavigate, max = 4, sinNotas = false }) {
+function Pendientes({ fincas, labores, cosechas, gastos, ingresos, params = [], onNavigate, max = 4, sinNotas = false }) {
   const [extra, setExtra] = useState({ aplicaciones: [], vencimientos: [], expedientes: [], requisitos: [], notas: [] })
   const [verTodos, setVerTodos] = useState(false)
   const { pendientes: enCola } = useColaPendiente()
@@ -28,7 +28,7 @@ function Pendientes({ fincas, labores, cosechas, gastos, ingresos, onNavigate, m
     return () => { vivo = false }
   }, [sinNotas])
 
-  const lista = calcPendientes({ fincas, labores, cosechas, gastos, ingresos, ...extra })
+  const lista = calcPendientes({ fincas, labores, cosechas, gastos, ingresos, params, ...extra })
   if (enCola > 0) {
     lista.unshift({ id: 'cola', nivel: 'aviso', icono: 'CloudOff', texto: `${enCola} ${enCola === 1 ? 'apunte guardado' : 'apuntes guardados'} sin cobertura`, detalle: 'Se enviarán solos al recuperar la señal' })
   }
