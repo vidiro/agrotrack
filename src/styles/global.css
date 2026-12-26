@@ -3164,3 +3164,22 @@ code {
 .chips-producto .chip:focus-within { outline: 3px solid var(--color-primary, #1f4d33); outline-offset: 2px; }
 .resumen-entregas { background: var(--color-bg-secondary, rgba(31, 77, 51, 0.06)); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
 .resumen-entregas ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.9rem; color: var(--color-text-secondary); }
+
+/* Acciones de cada fila (Editar / Borrar): en una línea, discretas, y Borrar en rojo solo de borde.
+   En el ordenador; en el móvil las tablas pasan a tarjetas y tienen sus propias reglas. */
+@media (min-width: 769px) {
+  .data-table td:has(> .btn-borrar) { white-space: nowrap; width: 1%; }
+  .data-table td:has(> .btn-borrar) > .btn { margin: 0; vertical-align: middle; }
+  .data-table td:has(> .btn-borrar) > .btn + .btn { margin-left: 8px; }
+  .data-table td:has(> .btn-borrar) > .btn-accent {
+    background: transparent; color: var(--verde-campo); border: 1.5px solid var(--borde);
+  }
+  .data-table td:has(> .btn-borrar) > .btn-accent:hover { background: var(--color-bg-secondary, rgba(31, 77, 51, 0.08)); border-color: var(--verde-campo); }
+  .data-table td:has(> .btn-borrar) > .btn-danger {
+    background: transparent; color: var(--color-danger); border: 1.5px solid currentColor;
+  }
+  .data-table td:has(> .btn-borrar) > .btn-danger:hover { background: var(--color-danger-light, rgba(166, 58, 43, 0.08)); }
+}
+@media (min-width: 769px) and (prefers-color-scheme: dark) {
+  .data-table td:has(> .btn-borrar) > .btn-accent { color: var(--color-text, #e8eee9); }
+}
