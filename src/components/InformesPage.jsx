@@ -14,6 +14,7 @@ import { calendarioCampanas } from '../utils/campanas'
 import { campanaIngreso } from '../utils/liquidaciones'
 import { useRecuperacion } from '../utils/useRecuperacion'
 import { textoEstado, etiquetaCampana, eur as eurRedondo } from './RecuperacionInversion'
+import { inversionesDelPeriodo } from '../utils/inversion'
 
 const COLORES = ['#1a472a', '#d4a017', '#c0392b', '#2980b9', '#8e44ad', '#27ae60', '#e67e22', '#16a085']
 
@@ -108,7 +109,14 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
   // Las compras de categoría «Inversión» no son coste corriente: se informan aparte
   const gastosFiltrados = filterByPeriod(gastosCorrientes(gastos))
   const inversionesFiltradas = filterByPeriod(gastosInversion(gastos))
-  const totalInversiones = inversionesFiltradas.reduce((s, g) => s + (g.importe || 0), 0)
+  // Inversiones del período: lo comprado (tierras, tractor…) y la parte amortizada de lo que se amortiza
+  const periodoInv = useMemo(() => {
+    const r = periodType === 'fiscal'
+      ? { start: new Date(Number(selectedYear), 0, 1), end: new Date(Number(selectedYear) + 1, 0, 1) }
+      : cal.rango(Number(selectedYear))
+    return inversionesDelPeriodo({ inversiones: amortizaciones || [], gastos }, r.start, r.end)
+  }, [periodType, selectedYear, cal, amortizaciones, gastos])
+  const totalInversiones = periodoInv.totalComprado
   // Un cobro de cosecha cuenta en la campaña de la cosecha, aunque se cobre después
   const ingresosFiltrados = periodType === 'campana'
     ? ingresos.filter(i => campanaIngreso(i, cal.campanaDe) === Number(selectedYear))
@@ -463,14 +471,42 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
               <td><strong>Total gastos + costes</strong></td>
               <td style={{ textAlign: 'right' }}><strong style={{ color: 'var(--color-danger)' }}>{eur((totales.totalGastos + totales.totalCostesLabores))}</strong></td>
             </tr>
-            {totalInversiones > 0 && (
-              <tr>
-                <td>
-                  Inversiones ({inversionesFiltradas.length} registros)
-                  <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>Gastos de categoría «Inversión»: aparecen en el detalle de gastos, pero no restan en el balance</div>
-                </td>
-                <td style={{ textAlign: 'right' }}><strong>{eur(totalInversiones)}</strong></td>
-              </tr>
+            {periodoInv.totalAmortizado > 0 && (
+              <>
+                <tr>
+                  <td>
+                    Amortización del período
+                    <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
+                      La parte de este período de {[...new Set(periodoInv.amortizadas.map(x => x.descripcion || x.categoria))].slice(0, 4).join(', ')}{periodoInv.amortizadas.length > 4 ? '…' : ''}. El terreno no se amortiza.
+                    </div>
+                  </td>
+                  <td style={{ textAlign: 'right' }}><strong style={{ color: 'var(--color-danger)' }}>{eur(periodoInv.totalAmortizado)}</strong></td>
+                </tr>
+                <tr style={{ background: 'var(--color-bg)' }}>
+                  <td><strong>Resultado contando la amortización</strong></td>
+                  <td style={{ textAlign: 'right' }}><strong style={{ color: totales.balance - periodoInv.totalAmortizado >= 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>{eur(totales.balance - periodoInv.totalAmortizado)}</strong></td>
+                </tr>
+              </>
+            )}
+            {periodoInv.totalComprado > 0 && (
+              <>
+                <tr>
+                  <td>
+                    Compras de inversión en el período ({periodoInv.compradas.length})
+                    <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
+                      {periodoInv.compradas.slice(0, 4).map(x => x.descripcion || x.categoria).join(', ')}{periodoInv.compradas.length > 4 ? '…' : ''}. No restan en el resultado porque son patrimonio: se recuperan con los años (más abajo, por finca).
+                    </div>
+                  </td>
+                  <td style={{ textAlign: 'right' }}><strong>{eur(periodoInv.totalComprado)}</strong></td>
+                </tr>
+                <tr style={{ background: 'var(--color-bg)' }}>
+                  <td><strong>Dinero que queda tras pagar las inversiones</strong></td>
+                  <td style={{ textAlign: 'right' }}><strong style={{ color: totales.balance - periodoInv.totalComprado >= 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>{eur(totales.balance - periodoInv.totalComprado)}</strong></td>
+                </tr>
+              </>
+            )}
+            {periodoInv.totalComprado === 0 && periodoInv.totalAmortizado === 0 && (amortizaciones || []).length > 0 && (
+              <tr><td colSpan={2} style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>En este período no hay compras de inversión ni nada que amortizar. Las compras de otros años están en «Recuperación de inversiones por finca».</td></tr>
             )}
           </tbody>
         </table>

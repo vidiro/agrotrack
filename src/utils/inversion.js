@@ -46,6 +46,60 @@ const num = (v) => parseFloat(v) || 0
  *
  * @returns {Array<{ id_finca, nombre, inversion, items, campanaInicio, campanas, recuperado, pct, media, campanaPago, estado }>}
  */
+const numero = (v) => parseFloat(v) || 0
+
+/**
+ * Todas las compras de inversión, sin contar dos veces la misma: lo registrado en Inversiones más los gastos
+ * de categoría «Inversión» que no estén vinculados a una inversión ni repetidos (misma finca, mismo importe,
+ * fechas a menos de un año: la escritura y el pago no siempre van el mismo día).
+ */
+export function todasLasInversiones({ inversiones = [], gastos = [] }) {
+  const vinculados = new Set(inversiones.map(inv => inv.id_gasto).filter(Boolean).map(String))
+  const mismaFinca = (a, b) => String(a ?? '') === String(b ?? '')
+  const desdeGastos = gastos
+    .filter(g => esGastoInversion(g) && !vinculados.has(String(g.id_gasto)))
+    .filter(g => !inversiones.some(inv =>
+      !inv.id_gasto && mismaFinca(inv.id_finca, g.id_finca) &&
+      Math.abs(numero(inv.importe_compra) - numero(g.importe)) < 1 &&
+      diasEntre(inv.fecha_compra, g.fecha) <= 366))
+    .map(g => ({
+      id_finca: g.id_finca, importe_compra: g.importe, fecha_compra: g.fecha,
+      descripcion: g.concepto || 'Gasto de inversión', categoria: 'Inversión (Gastos)', origen: 'gasto',
+    }))
+  return [...inversiones, ...desdeGastos]
+}
+
+/**
+ * Inversiones de un período: lo comprado (importe completo) y lo amortizado (la parte que corresponde
+ * a esos días). El terreno no se amortiza.
+ */
+export function inversionesDelPeriodo({ inversiones = [], gastos = [] }, inicio, fin) {
+  const d = (f) => new Date(`${String(f || '').substring(0, 10)}T00:00:00`)
+  const todas = todasLasInversiones({ inversiones, gastos })
+  const compradas = todas.filter(inv => { const x = d(inv.fecha_compra); return x >= inicio && x < fin })
+  const diaMs = 86400000
+  const mesDias = 365.25 / 12
+  const amortizadas = []
+  for (const inv of inversiones) { // solo lo de Inversiones tiene plazo de amortización
+    if (!esAmortizable(inv)) continue
+    const ini = d(inv.fecha_compra)
+    if (Number.isNaN(ini.getTime())) continue
+    const meses = parseInt(inv.meses_amortizacion) || 12
+    const finAm = new Date(ini.getTime() + meses * mesDias * diaMs)
+    const desde = Math.max(ini.getTime(), inicio.getTime())
+    const hasta = Math.min(finAm.getTime(), fin.getTime())
+    if (hasta <= desde) continue
+    const importe = cuotaMensual(inv) * ((hasta - desde) / diaMs / mesDias)
+    if (importe > 0.005) amortizadas.push({ ...inv, importe })
+  }
+  return {
+    compradas,
+    totalComprado: compradas.reduce((s, x) => s + numero(x.importe_compra), 0),
+    amortizadas,
+    totalAmortizado: Math.round(amortizadas.reduce((s, x) => s + x.importe, 0) * 100) / 100,
+  }
+}
+
 const diasEntre = (a, b) => {
   const x = new Date(`${String(a || '').substring(0, 10)}T00:00:00`); const y = new Date(`${String(b || '').substring(0, 10)}T00:00:00`)
   if (Number.isNaN(x.getTime()) || Number.isNaN(y.getTime())) return 0 // sin fecha: basta con finca e importe
@@ -77,23 +131,8 @@ export function calcRecuperacion({
   // Cobros registrados por cosecha: los atados a una cosecha y los cobros por destino, repartidos por kilos
   const cobradoPorCosecha = cobrosPorCosecha(ingresos, cosechas, campana)
 
-  // Inversiones de cada finca = lo registrado en Inversiones + gastos de categoría «Inversión»
-  // que no estén ya vinculados a una inversión (para no contar la misma compra dos veces)
-  const gastosVinculados = new Set(inversiones.map(inv => inv.id_gasto).filter(Boolean).map(String))
-  const inversionesDesdeGastos = gastos
-    .filter(g => esGastoInversion(g) && g.id_finca != null && g.id_finca !== '' && !gastosVinculados.has(String(g.id_gasto)))
-    // Red de seguridad: una inversión sin vincular de la misma finca y el mismo importe, con fechas a menos
-    // de un año (la escritura y el pago no siempre van el mismo día), es la misma compra apuntada dos veces
-    .filter(g => !inversiones.some(inv =>
-      !inv.id_gasto &&
-      String(inv.id_finca) === String(g.id_finca) &&
-      Math.abs(num(inv.importe_compra) - num(g.importe)) < 1 &&
-      diasEntre(inv.fecha_compra, g.fecha) <= 366))
-    .map(g => ({
-      id_finca: g.id_finca, importe_compra: g.importe, fecha_compra: g.fecha,
-      descripcion: g.concepto || 'Gasto de inversión', categoria: 'Inversión (Gastos)', origen: 'gasto',
-    }))
-  const todas = [...inversiones.filter(inv => inv.id_finca != null && inv.id_finca !== ''), ...inversionesDesdeGastos]
+  // Inversiones de cada finca = lo registrado en Inversiones + gastos «Inversión» sin repetir
+  const todas = todasLasInversiones({ inversiones, gastos }).filter(inv => inv.id_finca != null && inv.id_finca !== '')
 
   const fincasConInversion = fincas.filter(f => todas.some(inv => String(inv.id_finca) === String(f.id_finca)))
 

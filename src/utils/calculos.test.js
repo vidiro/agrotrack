@@ -173,3 +173,22 @@ describe('formato', () => {
     expect(nombreArchivo('Factura Nº 12/2026 Agroquímicos')).toBe('Factura_N_12_2026_Agroquimicos')
   })
 })
+
+import { inversionesDelPeriodo } from './inversion'
+describe('inversiones de un período', () => {
+  const inversiones = [
+    { id: 't', categoria: 'Terreno', importe_compra: 40000, fecha_compra: '2026-03-01', id_finca: 'A' },
+    { id: 'm', categoria: 'Maquinaria', importe_compra: 12000, fecha_compra: '2026-01-01', meses_amortizacion: 120, id_finca: null },
+  ]
+  it('separa lo comprado de lo amortizado; el terreno no se amortiza', () => {
+    const r = inversionesDelPeriodo({ inversiones, gastos: [] }, new Date(2026, 0, 1), new Date(2027, 0, 1))
+    expect(r.totalComprado).toBe(52000)
+    expect(r.totalAmortizado).toBeCloseTo(1200, -1) // 12.000 € en 10 años: 1.200 €/año
+    expect(r.amortizadas.map(x => x.id)).toEqual(['m'])
+  })
+  it('un año sin compras sigue amortizando el tractor', () => {
+    const r = inversionesDelPeriodo({ inversiones, gastos: [] }, new Date(2027, 0, 1), new Date(2028, 0, 1))
+    expect(r.totalComprado).toBe(0)
+    expect(r.totalAmortizado).toBeCloseTo(1200, -1)
+  })
+})
