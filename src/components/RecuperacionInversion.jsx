@@ -77,7 +77,12 @@ function RecuperacionInversion({ r }) {
                   <td style={{ whiteSpace: 'nowrap' }}>{it.fecha_compra ? String(it.fecha_compra).substring(0, 10) : '—'}</td>
                   <td>{it.descripcion || '—'}</td>
                   <td style={{ fontSize: '0.875rem' }}>{it.origen === 'gasto' ? 'Gastos (categoría Inversión)' : `Inversiones · ${it.categoria || 'Otro'}`}</td>
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{eur(parseFloat(it.importe_compra) || 0)}</td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {eur(parseFloat(it.importe_compra) || 0)}
+                    {r.items.filter(x => Math.abs((parseFloat(x.importe_compra) || 0) - (parseFloat(it.importe_compra) || 0)) < 1).length > 1 && (
+                      <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-danger)' }}>¿Repetido?</div>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

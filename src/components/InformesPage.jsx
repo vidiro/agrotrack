@@ -11,6 +11,7 @@ import { downloadCSV } from '../utils/csvExport'
 import { cosechaKilogrados, cosechaAceite } from '../utils/cosecha'
 import { getParamValue } from '../utils/params'
 import { calendarioCampanas } from '../utils/campanas'
+import { campanaIngreso } from '../utils/liquidaciones'
 import { useRecuperacion } from '../utils/useRecuperacion'
 import { textoEstado, etiquetaCampana, eur as eurRedondo } from './RecuperacionInversion'
 
@@ -108,7 +109,10 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
   const gastosFiltrados = filterByPeriod(gastosCorrientes(gastos))
   const inversionesFiltradas = filterByPeriod(gastosInversion(gastos))
   const totalInversiones = inversionesFiltradas.reduce((s, g) => s + (g.importe || 0), 0)
-  const ingresosFiltrados = filterByPeriod(ingresos)
+  // Un cobro de cosecha cuenta en la campaña de la cosecha, aunque se cobre después
+  const ingresosFiltrados = periodType === 'campana'
+    ? ingresos.filter(i => campanaIngreso(i, cal.campanaDe) === Number(selectedYear))
+    : filterByPeriod(ingresos)
 
   // === CÁLCULOS ===
   const totales = useMemo(() => {
@@ -253,7 +257,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
       const { startDate, endDate } = getCampaignDates(yearPrev)
       const inRange = (d) => inCampaign(d, startDate, endDate)
       return {
-        ingresos: ingresos.filter(i => i.fecha && inRange(i.fecha)).reduce((s, i) => s + (i.cantidad || 0), 0),
+        ingresos: ingresos.filter(i => campanaIngreso(i, cal.campanaDe) === yearPrev).reduce((s, i) => s + (i.cantidad || 0), 0),
         gastos: gastosCorrientes(gastos).filter(g => g.fecha && inRange(g.fecha)).reduce((s, g) => s + (g.importe || 0), 0),
         costes: labores.filter(l => l.fecha && inRange(l.fecha)).reduce((s, l) => s + (l.coste_total || 0), 0),
         produccion: cosechas.filter(c => c.fecha && inRange(c.fecha)).reduce((s, c) => s + (c.kg || 0), 0)

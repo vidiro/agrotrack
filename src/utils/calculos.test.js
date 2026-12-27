@@ -102,6 +102,11 @@ describe('recuperación de la inversión', () => {
     expect(calcRecuperacion({ ...base, inversiones: [{ ...inv, id_gasto: '10' }] })[0].inversion).toBe(15000)
     expect(calcRecuperacion({ ...base, inversiones: [inv] })[0].inversion).toBe(15000)
   })
+
+  it('tampoco si la escritura y el pago tienen fechas distintas', () => {
+    const inv = { id: 'i2', id_finca: 'A', categoria: 'Terreno', importe_compra: 15000, fecha_compra: '2023-09-20', meses_amortizacion: 0 }
+    expect(calcRecuperacion({ ...base, inversiones: [inv] })[0].inversion).toBe(15000)
+  })
 })
 
 describe('facturas', () => {

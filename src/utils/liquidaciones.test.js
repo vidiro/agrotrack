@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { partesCosecha, entregasPorDestino, cobrosPorCosecha, precioKg } from './liquidaciones'
+import { partesCosecha, entregasPorDestino, cobrosPorCosecha, precioKg, campanaIngreso } from './liquidaciones'
 
 // Campaña = año de la fecha + 1 si es de septiembre en adelante
 const campanaDe = (f) => { const d = new Date(`${String(f).substring(0, 10)}T00:00:00`); return d.getMonth() >= 8 ? d.getFullYear() + 1 : d.getFullYear() }
@@ -39,6 +39,10 @@ describe('cobros por destino', () => {
   })
   it('respeta los cobros antiguos atados a una cosecha', () => {
     expect(cobrosPorCosecha([{ id_cosecha: 3, cantidad: 400 }], cosechas, campanaDe).get('3')).toEqual({ euros: 400, kgCubiertos: 1000 })
+  })
+  it('el cobro cuenta en la campaña elegida, no en la de su fecha', () => {
+    expect(campanaIngreso({ fecha: '2026-12-26', campana: 2026 }, campanaDe)).toBe(2026)
+    expect(campanaIngreso({ fecha: '2026-12-26' }, campanaDe)).toBe(2027)
   })
   it('precio por kilo', () => { expect(precioKg(2000, 4000)).toBe('0,50 €/kg') })
 })

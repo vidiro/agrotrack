@@ -101,3 +101,9 @@ export function precioKg(euros, kg) {
   if (!e || !k) return ''
   return `${(e / k).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €/kg`
 }
+
+/** Campaña de un ingreso: la que se eligió al apuntarlo (cobro de cosecha) o, si no, la de su fecha */
+export function campanaIngreso(i, campanaDe) {
+  const n = parseInt(i?.campana, 10)
+  return Number.isFinite(n) && n > 0 ? n : campanaDe(i?.fecha)
+}

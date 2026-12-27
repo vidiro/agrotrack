@@ -5,6 +5,7 @@ import { fetchAll, isMissingTable } from '../utils/fetchAll'
 import { gastosCorrientes } from '../utils/gastos'
 import { getIcon } from '../utils/lucideIcons'
 import { calendarioCampanas } from '../utils/campanas'
+import { campanaIngreso } from '../utils/liquidaciones'
 import { useExplotacion } from '../utils/explotacion'
 import { eur } from '../utils/formato'
 import { esErrorDeRed } from '../utils/offline'
@@ -57,7 +58,7 @@ function Dashboard(props) {
   const campana = cal.campanaDe(new Date())
   const { start, end } = cal.rango(campana)
   const dentro = (f) => { if (!f) return false; const d = new Date(String(f).substring(0, 10) + 'T00:00:00'); return d >= start && d < end }
-  const ingresado = ingresos.filter(i => dentro(i.fecha)).reduce((s, i) => s + (parseFloat(i.cantidad) || 0), 0)
+  const ingresado = ingresos.filter(i => campanaIngreso(i, cal.campanaDe) === campana).reduce((s, i) => s + (parseFloat(i.cantidad) || 0), 0)
   const gastado = gastosCorrientes(gastos).filter(g => dentro(g.fecha)).reduce((s, g) => s + (parseFloat(g.importe) || 0), 0)
   const manoDeObra = labores.filter(l => dentro(l.fecha)).reduce((s, l) => s + (parseFloat(l.coste_total) || 0), 0)
   const resultado = ingresado - gastado - manoDeObra

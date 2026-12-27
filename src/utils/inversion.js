@@ -46,6 +46,12 @@ const num = (v) => parseFloat(v) || 0
  *
  * @returns {Array<{ id_finca, nombre, inversion, items, campanaInicio, campanas, recuperado, pct, media, campanaPago, estado }>}
  */
+const diasEntre = (a, b) => {
+  const x = new Date(`${String(a || '').substring(0, 10)}T00:00:00`); const y = new Date(`${String(b || '').substring(0, 10)}T00:00:00`)
+  if (Number.isNaN(x.getTime()) || Number.isNaN(y.getTime())) return 0 // sin fecha: basta con finca e importe
+  return Math.abs(x - y) / 86400000
+}
+
 export function calcRecuperacion({
   fincas = [], inversiones = [], labores = [], cosechas = [], gastos = [], ingresos = [],
   params = [], destinos = [], preciosDestino = [], personal = [], maquinaria = [], precioGasoil = 0,
@@ -76,11 +82,13 @@ export function calcRecuperacion({
   const gastosVinculados = new Set(inversiones.map(inv => inv.id_gasto).filter(Boolean).map(String))
   const inversionesDesdeGastos = gastos
     .filter(g => esGastoInversion(g) && g.id_finca != null && g.id_finca !== '' && !gastosVinculados.has(String(g.id_gasto)))
-    // Red de seguridad: si hay una inversión idéntica (misma finca, fecha e importe) sin vincular, es la misma compra
+    // Red de seguridad: una inversión sin vincular de la misma finca y el mismo importe, con fechas a menos
+    // de un año (la escritura y el pago no siempre van el mismo día), es la misma compra apuntada dos veces
     .filter(g => !inversiones.some(inv =>
+      !inv.id_gasto &&
       String(inv.id_finca) === String(g.id_finca) &&
-      String(inv.fecha_compra || '').substring(0, 10) === String(g.fecha || '').substring(0, 10) &&
-      Math.abs(num(inv.importe_compra) - num(g.importe)) < 0.01))
+      Math.abs(num(inv.importe_compra) - num(g.importe)) < 1 &&
+      diasEntre(inv.fecha_compra, g.fecha) <= 366))
     .map(g => ({
       id_finca: g.id_finca, importe_compra: g.importe, fecha_compra: g.fecha,
       descripcion: g.concepto || 'Gasto de inversión', categoria: 'Inversión (Gastos)', origen: 'gasto',
