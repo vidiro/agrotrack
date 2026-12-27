@@ -6,6 +6,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { format, subMonths } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { cosechaKilogrados, cosechaAceite } from '../utils/cosecha'
+import { sinFinanciacion } from '../utils/ingresos'
 
 function ResumenDetallado({ fincas, personal, maquinaria, labores, cosechas, gastos, ingresos }) {
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
@@ -18,7 +19,7 @@ function ResumenDetallado({ fincas, personal, maquinaria, labores, cosechas, gas
   const laboresMes = labores.filter(l => l.fecha && l.fecha.startsWith(selectedMonth))
   const cosechasMes = cosechas.filter(c => c.fecha && c.fecha.startsWith(selectedMonth))
   const gastosMes = gastosCorrientes(gastos).filter(g => g.fecha && g.fecha.startsWith(selectedMonth))
-  const ingresosMes = ingresos.filter(i => i.fecha && i.fecha.startsWith(selectedMonth))
+  const ingresosMes = sinFinanciacion(ingresos).filter(i => i.fecha && i.fecha.startsWith(selectedMonth))
 
   const totalCostesLabores = laboresMes.reduce((s, l) => s + (l.coste_total || 0), 0)
   const totalCostePeones = laboresMes.reduce((s, l) => s + (l.coste_peones || 0), 0)
@@ -62,7 +63,7 @@ function ResumenDetallado({ fincas, personal, maquinaria, labores, cosechas, gas
   const datosAnuales = anosUnicos.map(anio => {
     const gastosAnio = gastosCorrientes(gastos).filter(g => g.fecha && g.fecha.startsWith(anio)).reduce((s, g) => s + (g.importe || 0), 0)
     const laboresAnio = labores.filter(l => l.fecha && l.fecha.startsWith(anio)).reduce((s, l) => s + (l.coste_total || 0), 0)
-    const ingresosAnio = ingresos.filter(i => i.fecha && i.fecha.startsWith(anio)).reduce((s, i) => s + (i.cantidad || 0), 0)
+    const ingresosAnio = sinFinanciacion(ingresos).filter(i => i.fecha && i.fecha.startsWith(anio)).reduce((s, i) => s + (i.cantidad || 0), 0)
     return { año: anio, gastos: gastosAnio + laboresAnio, ingresos: ingresosAnio }
   })
 

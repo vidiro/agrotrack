@@ -6,6 +6,7 @@ import { gastosCorrientes, esGastoInversion } from '../utils/gastos'
 import { format, subMonths } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts'
+import { sinFinanciacion } from '../utils/ingresos'
 
 function FinanzasPage({ fincas, params, onDataChange }) {
   const [gastos, setGastos] = useState([])
@@ -86,11 +87,11 @@ function FinanzasPage({ fincas, params, onDataChange }) {
   }
 
   // Calcular ingresos del mes
-  const totalIngresosMes = ingresos
+  const totalIngresosMes = sinFinanciacion(ingresos)
     .filter(i => i.fecha && i.fecha.startsWith(selectedMonth))
     .reduce((sum, i) => sum + (i.cantidad || 0), 0)
   const totalIngresosAnual = datosMes.reduce((sum, d) => {
-    const mesIngresos = ingresos
+    const mesIngresos = sinFinanciacion(ingresos)
       .filter(i => i.fecha && i.fecha.startsWith(d.mesKey))
       .reduce((s, i) => s + (i.cantidad || 0), 0)
     return sum + mesIngresos

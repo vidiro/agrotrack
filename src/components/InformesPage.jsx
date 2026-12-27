@@ -15,6 +15,7 @@ import { campanaIngreso } from '../utils/liquidaciones'
 import { useRecuperacion } from '../utils/useRecuperacion'
 import { textoEstado, etiquetaCampana, eur as eurRedondo } from './RecuperacionInversion'
 import { inversionesDelPeriodo } from '../utils/inversion'
+import { esFinanciacion, sinFinanciacion } from '../utils/ingresos'
 
 const COLORES = ['#1a472a', '#d4a017', '#c0392b', '#2980b9', '#8e44ad', '#27ae60', '#e67e22', '#16a085']
 
@@ -118,9 +119,13 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
   }, [periodType, selectedYear, cal, amortizaciones, gastos])
   const totalInversiones = periodoInv.totalComprado
   // Un cobro de cosecha cuenta en la campaña de la cosecha, aunque se cobre después
-  const ingresosFiltrados = periodType === 'campana'
+  const ingresosPeriodo = periodType === 'campana'
     ? ingresos.filter(i => campanaIngreso(i, cal.campanaDe) === Number(selectedYear))
     : filterByPeriod(ingresos)
+  // Los préstamos no son ingresos: van aparte
+  const ingresosFiltrados = sinFinanciacion(ingresosPeriodo)
+  const prestamosPeriodo = ingresosPeriodo.filter(esFinanciacion)
+  const totalPrestamos = prestamosPeriodo.reduce((s, i) => s + (parseFloat(i.cantidad) || 0), 0)
 
   // === CÁLCULOS ===
   const totales = useMemo(() => {
@@ -256,7 +261,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
     const yearPrev = selectedYear - 1
     if (periodType === 'fiscal') {
       return {
-        ingresos: ingresos.filter(i => i.fecha && i.fecha.substring(0, 4) === String(yearPrev)).reduce((s, i) => s + (i.cantidad || 0), 0),
+        ingresos: sinFinanciacion(ingresos).filter(i => i.fecha && i.fecha.substring(0, 4) === String(yearPrev)).reduce((s, i) => s + (i.cantidad || 0), 0),
         gastos: gastosCorrientes(gastos).filter(g => g.fecha && g.fecha.substring(0, 4) === String(yearPrev)).reduce((s, g) => s + (g.importe || 0), 0),
         costes: labores.filter(l => l.fecha && l.fecha.substring(0, 4) === String(yearPrev)).reduce((s, l) => s + (l.coste_total || 0), 0),
         produccion: cosechas.filter(c => c.fecha && c.fecha.substring(0, 4) === String(yearPrev)).reduce((s, c) => s + (c.kg || 0), 0)
@@ -265,7 +270,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
       const { startDate, endDate } = getCampaignDates(yearPrev)
       const inRange = (d) => inCampaign(d, startDate, endDate)
       return {
-        ingresos: ingresos.filter(i => campanaIngreso(i, cal.campanaDe) === yearPrev).reduce((s, i) => s + (i.cantidad || 0), 0),
+        ingresos: sinFinanciacion(ingresos).filter(i => campanaIngreso(i, cal.campanaDe) === yearPrev).reduce((s, i) => s + (i.cantidad || 0), 0),
         gastos: gastosCorrientes(gastos).filter(g => g.fecha && inRange(g.fecha)).reduce((s, g) => s + (g.importe || 0), 0),
         costes: labores.filter(l => l.fecha && inRange(l.fecha)).reduce((s, l) => s + (l.coste_total || 0), 0),
         produccion: cosechas.filter(c => c.fecha && inRange(c.fecha)).reduce((s, c) => s + (c.kg || 0), 0)
@@ -525,6 +530,15 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
               <tr style={{ background: 'var(--color-bg)' }}>
                 <td><strong>Total ingresos</strong></td>
                 <td style={{ textAlign: 'right' }}><strong style={{ color: 'var(--color-success)' }}>{eur(totales.totalIngresos)}</strong></td></tr>
+              {totalPrestamos > 0 && (
+                <tr>
+                  <td>
+                    Préstamos y créditos recibidos ({prestamosPeriodo.length})
+                    <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>No son ingresos: es dinero que hay que devolver. No cuentan en el resultado.</div>
+                  </td>
+                  <td style={{ textAlign: 'right' }}><strong>{eur(totalPrestamos)}</strong></td>
+                </tr>
+              )}
             </tbody>
           </table>
         ) : (

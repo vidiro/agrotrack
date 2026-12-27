@@ -10,6 +10,7 @@ import { entregasPorDestino, esCobroPorDestino, normal, partesCosecha, precioKg 
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { downloadCSV } from '../utils/csvExport'
+import { esFinanciacion, sinFinanciacion } from '../utils/ingresos'
 
 function IngresosPage({ fincas, params, onDataChange }) {
   const [ingresos, setIngresos] = useState([])
@@ -203,7 +204,7 @@ function IngresosPage({ fincas, params, onDataChange }) {
     }
   }
 
-  const totalMes = ingresos
+  const totalMes = sinFinanciacion(ingresos)
     .filter(i => i.fecha && i.fecha.startsWith(filterMonth))
     .reduce((sum, i) => sum + (i.cantidad || 0), 0)
 
@@ -320,6 +321,7 @@ function IngresosPage({ fincas, params, onDataChange }) {
                   <option value="Cosecha"> Cosecha</option>
                   <option value="Ayuda"> Ayuda / Subvención</option>
                   <option value="Venta"> Venta</option>
+                  <option value="Préstamo">Préstamo / crédito (no es ingreso)</option>
                   <option value="Otro"> Otro</option>
                 </select>
               </div>
@@ -431,6 +433,7 @@ function IngresosPage({ fincas, params, onDataChange }) {
                   <tr key={i.id_ingreso}>
                     <td>{i.fecha ? format(new Date(i.fecha), 'dd/MM/yyyy') : '-'}</td>
                     <td>
+                      {esFinanciacion(i) && <span className="badge" style={{ marginRight: 6 }} title="No cuenta como ingreso">Préstamo</span>}
                       <span className={`badge badge-${i.origen === 'Ayuda' ? 'blue' : i.origen === 'Cosecha' ? 'green' : 'yellow'}`}>
                         {i.origen === 'Cosecha' ? '' : i.origen === 'Ayuda' ? '' : i.origen === 'Venta' ? '' : ''} {i.origen || '-'}
                       </span>

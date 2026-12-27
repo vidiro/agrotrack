@@ -12,6 +12,7 @@ import { esErrorDeRed } from '../utils/offline'
 import Pendientes from './Pendientes'
 import RecordatoriosCard from './RecordatoriosCard'
 import AccionesApuntar from './campo/AccionesApuntar'
+import { sinFinanciacion } from '../utils/ingresos'
 
 const ResumenDetallado = lazy(() => import('./ResumenDetallado'))
 
@@ -58,7 +59,7 @@ function Dashboard(props) {
   const campana = cal.campanaDe(new Date())
   const { start, end } = cal.rango(campana)
   const dentro = (f) => { if (!f) return false; const d = new Date(String(f).substring(0, 10) + 'T00:00:00'); return d >= start && d < end }
-  const ingresado = ingresos.filter(i => campanaIngreso(i, cal.campanaDe) === campana).reduce((s, i) => s + (parseFloat(i.cantidad) || 0), 0)
+  const ingresado = sinFinanciacion(ingresos).filter(i => campanaIngreso(i, cal.campanaDe) === campana).reduce((s, i) => s + (parseFloat(i.cantidad) || 0), 0)
   const gastado = gastosCorrientes(gastos).filter(g => dentro(g.fecha)).reduce((s, g) => s + (parseFloat(g.importe) || 0), 0)
   const manoDeObra = labores.filter(l => dentro(l.fecha)).reduce((s, l) => s + (parseFloat(l.coste_total) || 0), 0)
   const resultado = ingresado - gastado - manoDeObra

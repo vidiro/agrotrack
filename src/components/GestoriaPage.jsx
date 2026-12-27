@@ -8,6 +8,7 @@ import { descargarAdjunto, extensionDe } from '../utils/adjuntos'
 import { descargarBlob } from '../utils/expedienteZip'
 import { useExplotacion, lineaTitular } from '../utils/explotacion'
 import { Avisos, Cargando, Cabecera } from './ui'
+import { esFinanciacion, sinFinanciacion } from '../utils/ingresos'
 
 const TRIMESTRES = [
   { id: '1', label: '1er trimestre (ene–mar)', meses: ['01', '02', '03'] },
@@ -64,7 +65,8 @@ function GestoriaPage({ fincas = [] }) {
       ingresos: is,
       totalGastos: gs.filter(g => !esGastoInversion(g)).reduce((s, g) => s + (parseFloat(g.importe) || 0), 0),
       totalInversiones: gs.filter(esGastoInversion).reduce((s, g) => s + (parseFloat(g.importe) || 0), 0),
-      totalIngresos: is.reduce((s, i) => s + (parseFloat(i.cantidad) || 0), 0),
+      totalIngresos: sinFinanciacion(is).reduce((s, i) => s + (parseFloat(i.cantidad) || 0), 0),
+      totalPrestamos: is.filter(esFinanciacion).reduce((s, i) => s + (parseFloat(i.cantidad) || 0), 0),
       costeSalarios: ls.reduce((s, l) => s + (parseFloat(l.coste_peones) || 0), 0),
       todos: gs,
     }
@@ -99,7 +101,8 @@ function GestoriaPage({ fincas = [] }) {
         startY: 28, theme: 'grid', headStyles: { fillColor: [31, 77, 51] }, bodyStyles: { fontSize: 9 },
         head: [['Concepto', 'Importe', 'Registros']],
         body: [
-          ['Ingresos', eur(datos.totalIngresos), String(datos.ingresos.length)],
+          ['Ingresos', eur(datos.totalIngresos), String(datos.ingresos.filter(i => !esFinanciacion(i)).length)],
+          ...(datos.totalPrestamos > 0 ? [['Préstamos y créditos recibidos (no son ingreso)', eur(datos.totalPrestamos), String(datos.ingresos.filter(esFinanciacion).length)]] : []),
           ['Gastos corrientes', eur(datos.totalGastos), String(datos.todos.filter(g => !esGastoInversion(g)).length)],
           ['Inversiones', eur(datos.totalInversiones), String(datos.todos.filter(esGastoInversion).length)],
           ['Coste de jornales (según labores)', eur(datos.costeSalarios), ''],
@@ -160,7 +163,7 @@ function GestoriaPage({ fincas = [] }) {
         </div>
 
         <div className="summary-grid" style={{ marginBottom: 16 }}>
-          <div className="summary-card success"><div className="summary-value">{eur(datos.totalIngresos, 0)}</div><div className="summary-label">Ingresos ({datos.ingresos.length})</div></div>
+          <div className="summary-card success"><div className="summary-value">{eur(datos.totalIngresos, 0)}</div><div className="summary-label">Ingresos ({datos.ingresos.filter(i => !esFinanciacion(i)).length}){datos.totalPrestamos > 0 ? ` · sin ${eur(datos.totalPrestamos, 0)} de préstamos` : ''}</div></div>
           <div className="summary-card danger"><div className="summary-value">{eur(datos.totalGastos, 0)}</div><div className="summary-label">Gastos corrientes</div></div>
           <div className="summary-card accent"><div className="summary-value">{eur(datos.totalInversiones, 0)}</div><div className="summary-label">Inversiones</div></div>
           <div className="summary-card"><div className="summary-value">{datos.facturas.length}</div><div className="summary-label">Facturas con datos</div></div>
