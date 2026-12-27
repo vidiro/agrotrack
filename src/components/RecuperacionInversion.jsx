@@ -23,7 +23,7 @@ function serie(r) {
     // La previsión parte de la última campaña cerrada (la actual aún no ha terminado)
     let idxBase = -1
     r.campanas.forEach((c, i) => { if (!c.enCurso) idxBase = i })
-    let acum = idxBase >= 0 ? r.campanas[idxBase].acumulado : 0
+    let acum = idxBase >= 0 ? r.campanas[idxBase].acumuladoPrevisto : 0
     if (idxBase >= 0) datos[idxBase].prevision = Math.round(acum)
     const desde = idxBase >= 0 ? r.campanas[idxBase].campana + 1 : r.campanaInicio
     for (let c = desde; c <= Math.min(r.campanaPago, desde + 30); c++) {
@@ -46,7 +46,7 @@ function RecuperacionInversion({ r }) {
       <div className="card-title">Recuperación de la inversión</div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontSize: '0.95rem', marginBottom: 8 }}>
-        <span>Recuperado <strong>{eur(Math.max(0, r.recuperado))}</strong> de <strong>{eur(r.inversion)}</strong></span>
+        <span>Recuperado <strong>{eur(r.recuperado)}</strong> de <strong>{eur(r.inversion)}</strong></span>
         <strong style={{ color }}>{Math.round(r.pct * 100)} %</strong>
       </div>
       <div
@@ -60,6 +60,18 @@ function RecuperacionInversion({ r }) {
         Desde la campaña {etiquetaCampana(r.campanaInicio)} · media de las últimas campañas: {eur(r.media)}/campaña
         {r.recuperado < 0 && ` · de momento acumula ${eur(r.recuperado)}`}
       </p>
+
+      {/* De dónde sale lo recuperado: solo dinero real */}
+      {r.totales && (
+        <ul className="desglose-recuperado">
+          <li><span>Cobrado de cosechas</span><strong>{eur(r.totales.cobrado)}</strong></li>
+          <li><span>Ayudas (repartidas por hectáreas)</span><strong>{eur(r.totales.ayudas)}</strong></li>
+          <li><span>Jornadas y máquinas</span><strong>−{eur(r.totales.costes)}</strong></li>
+          <li><span>Gastos (los generales, por hectáreas)</span><strong>−{eur(r.totales.gastos)}</strong></li>
+          <li className="total"><span>Recuperado</span><strong>{eur(r.recuperado)}</strong></li>
+          {r.pendiente > 0 && <li className="pendiente"><span>Por cobrar: cosechas sin cobro apuntado (estimado con los precios de Ajustes)</span><strong>{eur(r.pendiente)}</strong></li>}
+        </ul>
+      )}
 
       {/* De qué se compone la inversión */}
       <details style={{ marginTop: 12 }}>
@@ -113,7 +125,8 @@ function RecuperacionInversion({ r }) {
           <thead>
             <tr>
               <th>Campaña</th>
-              <th style={{ textAlign: 'right' }}>Ingresos</th>
+              <th style={{ textAlign: 'right' }}>Cobrado y ayudas</th>
+              <th style={{ textAlign: 'right' }}>Por cobrar</th>
               <th style={{ textAlign: 'right' }}>Costes</th>
               <th style={{ textAlign: 'right' }}>Deja</th>
               <th style={{ textAlign: 'right' }}>Acumulado</th>
@@ -123,10 +136,8 @@ function RecuperacionInversion({ r }) {
             {r.campanas.map(c => (
               <tr key={c.campana}>
                 <td style={{ whiteSpace: 'nowrap' }}>{etiquetaCampana(c.campana)}{c.enCurso ? '*' : ''}</td>
-                <td style={{ textAlign: 'right' }}>
-                  {eur(c.ingresos + c.estimado + c.ayudas)}
-                  {c.estimado > 0 && <span title="Incluye cosechas aún sin cobrar, valoradas con los precios de Ajustes/Destinos" style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}> (est.)</span>}
-                </td>
+                <td style={{ textAlign: 'right' }}>{eur(c.ingresos + c.ayudas)}</td>
+                <td style={{ textAlign: 'right', color: 'var(--color-text-secondary)' }}>{c.estimado > 0 ? eur(c.estimado) : '—'}</td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{eur(c.costes + c.gastos)}</td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap', color: c.neto >= 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>{c.neto > 0 ? '+' : ''}{eur(c.neto)}</td>
                 <td style={{ textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap' }}>{eur(c.acumulado)}</td>
@@ -137,8 +148,8 @@ function RecuperacionInversion({ r }) {
       </div>
 
       <p style={{ marginTop: 12, fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
-        * Campaña en curso. Inversión: lo registrado en Inversiones para esta finca. Cada campaña: cobros de sus cosechas (o valor estimado si aún no se han cobrado)
-        + ayudas repartidas por hectáreas − costes de labores − gastos (los generales, repartidos por hectáreas). No se resta la amortización.
+        * Campaña en curso. Inversión: lo registrado en Inversiones para esta finca. Recuperado: cobros de sus cosechas + ayudas repartidas por hectáreas
+        − costes de jornadas − gastos (los generales, repartidos por hectáreas). Lo que falta por cobrar no cuenta como recuperado; solo se usa para calcular cuándo se paga. No se resta la amortización.
       </p>
     </div>
   )

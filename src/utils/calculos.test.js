@@ -92,7 +92,10 @@ describe('recuperación de la inversión', () => {
     // Jornada repartida por horas de peón en cada finca: 8 h en A y 6 h en B (a 10 €/h por defecto)
     expect(r.campanas.find(c => c.campana === 2024).costes).toBeCloseTo(400 * 8 / 14, 2)
     expect(r.campanas.find(c => c.campana === 2026).estimado).toBe(4000)
-    expect(r.recuperado).toBeCloseTo(10700 - 400 * 8 / 14, 2)
+    // Lo recuperado es solo dinero real; la cosecha sin cobrar (4000) va aparte
+    expect(r.recuperado).toBeCloseTo(6700 - 400 * 8 / 14, 2)
+    expect(r.pendiente).toBe(4000)
+    expect(r.totales.cobrado).toBe(6000)
     expect(r.estado).toBe('en_curso')
     expect(r.campanaPago).toBe(2028)
   })

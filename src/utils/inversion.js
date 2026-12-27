@@ -156,22 +156,31 @@ export function calcRecuperacion({
     }
 
     // Serie de campañas (incluye las que no tuvieron movimientos)
+    // Recuperado = solo dinero real (cobros y ayudas menos costes y gastos).
+    // Lo que falta por cobrar de las cosechas va aparte (pendiente) y solo se usa para la previsión.
     const campanas = []
     let acumulado = 0
+    let acumuladoPrevisto = 0
+    let pendiente = 0
     for (let c = campanaInicio; c <= campanaActual; c++) {
       const r = porCampana.get(c) || { campana: c, ingresos: 0, estimado: 0, ayudas: 0, costes: 0, gastos: 0 }
-      const neto = r.ingresos + r.estimado + r.ayudas - r.costes - r.gastos
+      const neto = r.ingresos + r.ayudas - r.costes - r.gastos
       acumulado += neto
-      campanas.push({ ...r, neto, acumulado, enCurso: c === campanaActual })
+      acumuladoPrevisto += neto + r.estimado
+      pendiente += r.estimado
+      campanas.push({ ...r, neto, netoPrevisto: neto + r.estimado, acumulado, acumuladoPrevisto, enCurso: c === campanaActual })
     }
 
     const recuperado = acumulado
     const pct = inversion > 0 ? Math.max(0, recuperado / inversion) : 0
+    const totales = campanas.reduce((t, c) => ({
+      cobrado: t.cobrado + c.ingresos, ayudas: t.ayudas + c.ayudas, costes: t.costes + c.costes, gastos: t.gastos + c.gastos,
+    }), { cobrado: 0, ayudas: 0, costes: 0, gastos: 0 })
 
     // Previsión: media de las últimas 3 campañas cerradas (o la actual si no hay cerradas)
     const cerradas = campanas.filter(c => !c.enCurso)
     const base = (cerradas.length ? cerradas : campanas).slice(-3)
-    const media = base.length ? base.reduce((s, c) => s + c.neto, 0) / base.length : 0
+    const media = base.length ? base.reduce((s, c) => s + c.netoPrevisto, 0) / base.length : 0
 
     let estado, campanaPago = null
     if (inversion <= 0) {
@@ -182,7 +191,7 @@ export function calcRecuperacion({
     } else if (media > 0) {
       estado = 'en_curso'
       // Se proyecta desde la última campaña cerrada: la actual cuenta como una campaña más de previsión
-      const acumCerrado = cerradas.length ? cerradas[cerradas.length - 1].acumulado : 0
+      const acumCerrado = cerradas.length ? cerradas[cerradas.length - 1].acumuladoPrevisto : 0
       campanaPago = Math.max(campanaActual, campanaActual - 1 + Math.ceil((inversion - acumCerrado) / media))
     } else {
       estado = 'no_recupera'
@@ -190,7 +199,7 @@ export function calcRecuperacion({
 
     return {
       id_finca: finca.id_finca, nombre: finca.nombre, inversion, items, campanaInicio,
-      campanas, recuperado, pct, media, campanaPago, estado,
+      campanas, recuperado, pendiente, totales, pct, media, campanaPago, estado,
     }
   })
 }

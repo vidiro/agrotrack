@@ -636,7 +636,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
         <div className="card" style={{ marginBottom: 16 }}>
           <div className="card-title">Recuperación de inversiones por finca</div>
           <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', margin: '-4px 0 12px' }}>
-            Desde la compra hasta hoy, sin depender del período elegido arriba. Pulsa una finca para ver el detalle.
+            Desde la compra hasta hoy, sin depender del período elegido arriba. Recuperado: lo cobrado y las ayudas, menos jornadas y gastos de la finca. «Por cobrar» son cosechas entregadas que aún no tienen cobro apuntado, valoradas con los precios de Ajustes. Pulsa una finca para ver el detalle.
           </p>
           <div className="table-container">
             <table className="data-table">
@@ -645,6 +645,7 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
                   <th>Finca</th>
                   <th style={{ textAlign: 'right' }}>Inversión</th>
                   <th style={{ textAlign: 'right' }}>Recuperado</th>
+                  <th style={{ textAlign: 'right' }}>Por cobrar (est.)</th>
                   <th style={{ textAlign: 'right' }}>%</th>
                   <th>Se paga</th>
                 </tr>
@@ -658,7 +659,8 @@ function InformesPage({ fincas, personal, maquinaria, params, destinos, preciosD
                       </button>
                     </td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{eurRedondo(r.inversion)}</td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{eurRedondo(r.recuperado)}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap', color: r.recuperado < 0 ? 'var(--color-danger)' : undefined }}>{eurRedondo(r.recuperado)}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap', color: 'var(--color-text-secondary)' }}>{r.pendiente > 0 ? eurRedondo(r.pendiente) : '—'}</td>
                     <td style={{ textAlign: 'right', fontWeight: 600 }}>{Math.round(r.pct * 100)} %</td>
                     <td style={{ fontSize: '0.9rem' }} title={textoEstado(r)}>
                       {r.estado === 'recuperada' ? `Pagada (${etiquetaCampana(r.campanaPago)})`

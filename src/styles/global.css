@@ -3198,3 +3198,10 @@ code {
 .sigpac-mal { color: var(--color-danger); margin: 0; }
 .sigpac-bien { color: var(--verde-campo); font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
 .sigpac-acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* Desglose de lo recuperado de una inversión */
+.desglose-recuperado { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.95rem; }
+.desglose-recuperado li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--borde); }
+.desglose-recuperado li strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.desglose-recuperado li.total { border-bottom: 0; font-weight: 700; }
+.desglose-recuperado li.pendiente { border-bottom: 0; color: var(--color-text-secondary); }
